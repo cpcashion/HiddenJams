@@ -46,7 +46,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO | tail -20
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -60; exit 1; }
+          tail -5 build.log
       - name: Shoot
         run: |
           for udid in $(cat udids.txt); do
