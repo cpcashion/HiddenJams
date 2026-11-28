@@ -6,32 +6,33 @@ import SwiftUI
 /// now-playing card; tap (or swipe up on artwork) reveals the full sheet.
 struct RarityPill: View {
     let rarity: ArtistRarity?
+    /// Secondary figure color: 72% white on a cover-tinted player.
+    var secondary: Color = Theme.Colors.textSecondary
 
     var body: some View {
+        // Polish restyle: monospaced tier + follower figure on a glass
+        // capsule (no fill, stroke or glow).
         HStack(spacing: 6) {
             if let rarity {
                 Text(rarity.tier.label)
-                    .font(.caption2)
-                    .fontWeight(.bold)
+                    .font(HJType.eyebrowStrong)
+                    .tracking(HJType.eyebrowTracking)
+                    .foregroundColor(Theme.Colors.textPrimary)
                 if let followers = rarity.formattedFollowers {
-                    Text("· \(followers)")
-                        .font(.caption2)
-                        .foregroundColor(Theme.Colors.textSecondary)
+                    Text(followers)
+                        .font(HJType.eyebrow)
+                        .tracking(HJType.eyebrowTracking)
+                        .monospacedDigit()
+                        .foregroundColor(secondary)
                 }
             } else {
                 ProgressView()
                     .scaleEffect(0.7)
             }
         }
-        .foregroundColor(Theme.Colors.textPrimary)
         .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(Color.white.opacity(0.12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.white.opacity(0.25), lineWidth: 1)
-        )
-        .cornerRadius(20)
+        .frame(height: 28)
+        .glassEffect(.regular, in: Capsule())
     }
 }
 

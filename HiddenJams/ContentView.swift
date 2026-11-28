@@ -14,6 +14,8 @@ struct ContentView: View {
     @StateObject private var audioManager = AudioPreviewManager()
     @State private var selectedTab: MainTabView.Tab = .home
     @State private var showExpandedPlayer = false
+    /// Mini player artwork → Now Playing zoom (polish restyle).
+    @Namespace private var playerZoom
     /// Set ONLY by the taste profile's final "Start digging" (onboarding
     /// v5). Existing installs already have it: earlier builds set it on
     /// every launch with a connected source.
@@ -43,7 +45,7 @@ struct ContentView: View {
                 // This is the ONLY playback chrome; the swipe deck is pure
                 // discovery.
                 if Self.showsMiniPlayer(on: selectedTab) {
-                    MiniPlayerView(onTapTrack: { showExpandedPlayer = true })
+                    MiniPlayerView(onTapTrack: { showExpandedPlayer = true }, zoomNamespace: playerZoom)
                         .environmentObject(audioManager)
                         .zIndex(2)
                         .padding(.bottom, 92)
@@ -66,9 +68,13 @@ struct ContentView: View {
         }
         .animation(.easeInOut, value: sourceManager.hasConnectedSource)
         .animation(.easeInOut, value: onboardingCompleted)
-        .sheet(isPresented: $showExpandedPlayer) {
+        // Now Playing zooms out of the mini player's artwork (iOS zoom
+        // transition, which also gives swipe-down to dismiss and a plain
+        // cross-fade with Reduce Motion) instead of a hard sheet cut.
+        .fullScreenCover(isPresented: $showExpandedPlayer) {
             ExpandedPlayerView()
                 .environmentObject(audioManager)
+                .navigationTransition(.zoom(sourceID: MiniPlayerView.zoomSourceID, in: playerZoom))
         }
         .onAppear {
             // The watch's "open in source app" tap reads the live player.

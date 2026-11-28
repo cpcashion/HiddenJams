@@ -2,7 +2,8 @@
 //  DiscoveryLoadingView.swift
 //  HiddenJams
 //
-//  Minimalist loading experience for discovery
+//  Minimalist loading experience for discovery.
+//  Polish restyle: app canvas, no glow, pulse gated on Reduce Motion.
 //
 
 import SwiftUI
@@ -14,6 +15,7 @@ struct DiscoveryLoadingView: View {
     @State private var messageIndex = 0
     @State private var pulseScale: CGFloat = 1.0
     @State private var iconOpacity: Double = 0.6
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     private let searchMessages = [
         "Scanning underground catalogs...",
@@ -27,20 +29,8 @@ struct DiscoveryLoadingView: View {
     
     var body: some View {
         ZStack {
-            // Clean dark background
-            Theme.Colors.spotifyBlack.ignoresSafeArea()
-            
-            // Subtle ambient glow
-            RadialGradient(
-                colors: [
-                    Theme.Colors.gemGold.opacity(0.08),
-                    Color.clear
-                ],
-                center: .center,
-                startRadius: 50,
-                endRadius: 250
-            )
-            .scaleEffect(pulseScale)
+            // App canvas (polish restyle: the gold radial glow is gone).
+            Theme.Colors.backgroundGradient.ignoresSafeArea()
             
             // Main content
             VStack(spacing: 32) {
@@ -55,11 +45,11 @@ struct DiscoveryLoadingView: View {
                 // Status text
                 VStack(spacing: 12) {
                     Text("Discovering")
-                        .font(.system(size: 24, weight: .semibold))
+                        .font(.title2.weight(.semibold))
                         .foregroundColor(Theme.Colors.textPrimary)
                     
                     Text(searchMessages[messageIndex])
-                        .font(.system(size: 15, weight: .regular))
+                        .font(.subheadline)
                         .foregroundColor(Theme.Colors.textSecondary)
                         .animation(.easeInOut(duration: 0.4), value: messageIndex)
                 }
@@ -83,7 +73,12 @@ struct DiscoveryLoadingView: View {
             }
         }
         
-        // Subtle breathing pulse
+        // Subtle breathing pulse — a looping animation, so it is off
+        // under Reduce Motion (RULES.md rule 7).
+        guard !reduceMotion else {
+            iconOpacity = 0.9
+            return
+        }
         withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) {
             pulseScale = 1.08
             iconOpacity = 0.9

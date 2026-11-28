@@ -151,15 +151,22 @@ struct DashboardView: View {
     
     private var headerView: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(timeBasedGreeting)
-                    .font(.system(size: 26, weight: .light))
-                    .foregroundColor(Theme.Colors.textPrimary.opacity(0.85))
-                
+            // Polish restyle: monospaced eyebrow greeting + largeTitle name
+            // (was 26 light over 34 bold).
+            VStack(alignment: .leading, spacing: HJSpace.s4) {
                 if let name = userFirstName {
+                    Text(greetingPhrase)
+                        .hjEyebrow()
                     Text(name)
-                        .font(.system(size: 34, weight: .bold))
+                        .font(.largeTitle.bold())
                         .foregroundColor(Theme.Colors.textPrimary)
+                        .lineLimit(1)
+                } else {
+                    Text(greetingPhrase)
+                        .font(.largeTitle.bold())
+                        .foregroundColor(Theme.Colors.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
             
@@ -183,12 +190,21 @@ struct DashboardView: View {
                         .frame(width: 40, height: 40)
                         .clipShape(Circle())
                 } else {
-                    Image(systemName: "person.circle.fill")
-                        .font(.system(size: 32))
-                        .foregroundColor(.gray)
+                    Image(systemName: "person")
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundColor(Theme.Colors.textSecondary)
+                        .frame(width: 40, height: 40)
+                        .subtleGlass(in: Circle())
                 }
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Profile")
         }
+    }
+
+    /// Greeting without the trailing comma ("Good morning").
+    private var greetingPhrase: String {
+        String(timeBasedGreeting.dropLast(timeBasedGreeting.hasSuffix(",") ? 1 : 0))
     }
     
     private var timeBasedGreeting: String {
@@ -360,69 +376,55 @@ struct DashboardView: View {
     
     private var genreSelectionSection: some View {
         Button(action: { showGenreSelection = true }) {
-            HStack {
-                VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: HJSpace.s12) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text("Discovering")
-                        .font(.system(size: 12))
-                        .foregroundColor(.gray)
-                    
-                    if selectedGenres.isEmpty {
-                        Text("All Genres")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(Theme.Colors.textPrimary)
-                    } else if selectedGenres.count > 3 {
-                        // Show count for many genres
-                        Text("\(selectedGenres.count) Genres")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(Theme.Colors.textPrimary)
-                    } else {
-                        // Show genre names for 1-3 genres
-                        Text(Array(selectedGenres).sorted().joined(separator: ", "))
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(Theme.Colors.textPrimary)
-                            .lineLimit(1)
-                    }
+                        .hjEyebrow()
+                    // Genres are listed once (the old first-genre chip
+                    // repeated the first name); the rest collapse into "+N".
+                    Text(discoveringTitle)
+                        .font(.headline)
+                        .foregroundColor(Theme.Colors.textPrimary)
+                        .lineLimit(1)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
-                Spacer()
-                
-                // Genre preview chips (show only 1 to prevent layout issues)
-                if let firstGenre = selectedGenres.sorted().first {
-                    // Chip wears the genre's own neon color (same mapping as
-                    // the genre picker, so colors stay consistent).
-                    let chipColor = Theme.Colors.genreColors(for: Array(selectedGenres))[firstGenre.lowercased()]
-                        ?? Theme.Colors.gemGold
-                    HStack(spacing: 6) {
-                Text(firstGenre)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(Theme.Colors.textOnGenreColor(chipColor))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(chipColor))
-                        
-                        if selectedGenres.count > 1 {
-                            Text("+\(selectedGenres.count - 1)")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(Theme.Colors.textPrimary)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 6)
-                                .background(Capsule().fill(Theme.Colors.chipFill))
-                        }
-                    }
+                if extraGenreCount > 0 {
+                    Text("+\(extraGenreCount)")
+                        .font(.footnote.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundColor(Theme.Colors.textPrimary)
+                        .padding(.horizontal, 9)
+                        .frame(height: 26)
+                        .background(Capsule().fill(Theme.Colors.chipFill))
                 }
                 
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(Theme.Colors.textOnPastel)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 36, height: 36)
                     // Glass on the control affordance only — the card stays
                     // a plain surface (non-interactive: the whole card is the button).
                     .brandGlass(Theme.Colors.lime, in: Circle(), interactive: false)
             }
-            .padding(16)
-            .surfaceCard(radius: Theme.CornerRadius.card)
+            .padding(.vertical, 14)
+            .padding(.leading, HJSpace.s16)
+            .padding(.trailing, 14)
+            .surfaceCard(radius: HJRadius.card)
         }
         .buttonStyle(.plain)
+    }
+
+    /// Up to two genre names in display casing ("Drum and Bass, House").
+    private var discoveringTitle: String {
+        let names = selectedGenres.sorted().map(GenreName.display)
+        guard !names.isEmpty else { return "All Genres" }
+        return names.prefix(2).joined(separator: ", ")
+    }
+
+    /// Genres beyond the two named in the card.
+    private var extraGenreCount: Int {
+        max(selectedGenres.count - 2, 0)
     }
     
     // MARK: - Discover Button
@@ -478,13 +480,13 @@ struct DashboardView: View {
                 }
                 
                 Text(discoveryEngine.isDiscovering ? "Discovering..." : "Discover")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.headline)
             }
             .foregroundColor(Theme.Colors.textOnPastel)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 18)
+            .frame(height: 56)
+            // Lime capsule, no glow (Chris, Nov 28: "Glows gone").
             .brandGlass(Theme.Colors.lime, in: Capsule())
-            .shadow(color: Theme.Colors.lime.opacity(0.25), radius: 16, y: 6)
         }
         .buttonStyle(.plain)
         .disabled(discoveryEngine.isDiscovering)
@@ -494,12 +496,12 @@ struct DashboardView: View {
     // MARK: - Quick Stats
     
     private var quickStatsRow: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: HJSpace.s12) {
             // Build 78: each pill opens its stats section in Profile.
             QuickStat(value: "\(profileAnalyzer.profile.totalTracksAnalyzed)", label: "Tracks", tile: Theme.Colors.pink) {
                 onShowStat(.tracks)
             }
-            QuickStat(value: "\(discoveryEngine.discoveredGems.count)", label: "Gems Found", tile: Theme.Colors.mint) {
+            QuickStat(value: "\(discoveryEngine.discoveredGems.count)", label: "Gems found", tile: Theme.Colors.mint) {
                 onShowStat(.gems)
             }
             QuickStat(value: "\(profileAnalyzer.profile.genreWeights.count)", label: "Genres", tile: Theme.Colors.butter) {
@@ -569,23 +571,31 @@ struct QuickStat: View {
     }
 
     private func tileContent(showsChevron: Bool) -> some View {
-            VStack(alignment: .leading, spacing: 2) {
+            // Polish restyle: title tabular figure + footnote label, 80 pt
+            // tile. (No count-up: held, it changes App Store card 5.)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer(minLength: 0)
                 Text(value)
-                    .font(.system(size: 26, weight: .heavy))
+                    .font(.title.bold())
+                    .monospacedDigit()
                     .foregroundColor(Theme.Colors.textOnPastel)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(label)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.footnote)
                     .foregroundColor(Theme.Colors.textOnPastelSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
             .overlay(alignment: .topTrailing) {
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(Theme.Colors.textOnPastelSecondary)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(Theme.Colors.textOnPastel.opacity(0.5))
                         .padding(10)
                 }
             }

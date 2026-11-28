@@ -119,7 +119,6 @@ struct GenreSelectionView: View {
                                 .padding(.horizontal, 60)
                                 .padding(.vertical, 14)
                                 .brandGlass(Theme.Colors.lime, in: Capsule())
-                                .shadow(color: Theme.Colors.lime.opacity(0.35), radius: 12, x: 0, y: 6)
                         }
                         .padding(.bottom, 30)
                     }
@@ -191,7 +190,7 @@ struct GenrePillContent: View {
     let pillColor: Color
 
     var body: some View {
-        Text(genre.capitalized)
+        Text(GenreName.display(genre))
             .font(Theme.Typography.body2)
             .fontWeight(isSelected ? .semibold : .medium)
             .foregroundColor(isSelected ? Theme.Colors.textOnGenreColor(pillColor) : Theme.Colors.textPrimary)
@@ -201,7 +200,6 @@ struct GenrePillContent: View {
                 Capsule()
                     .fill(isSelected ? pillColor : Theme.Colors.chipFill)
             )
-            .shadow(color: isSelected ? pillColor.opacity(0.45) : .clear, radius: 8, x: 0, y: 2)
             .scaleEffect(isSelected ? 1.02 : 1.0)
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isSelected)
     }

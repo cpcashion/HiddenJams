@@ -20,6 +20,10 @@ struct PlaylistPlayerView: View {
     // Rarity reveal state
     @State private var artistRarity: ArtistRarity?
     @State private var showRaritySheet = false
+    /// Player C cover wash for the current track (nil = plain canvas).
+    @State private var coverTint: CoverTintRGB?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var themeManager = ThemeManager.shared
     
     let recommendations: [RecommendedTrack]
     let onSave: (RecommendedTrack) -> Void
@@ -75,26 +79,38 @@ struct PlaylistPlayerView: View {
         ZStack {
             Theme.Colors.backgroundGradient
                 .ignoresSafeArea()
+
+            // Player C: wash sampled from the current cover (dark mode only).
+            CoverWash(tint: washTint)
+                .ignoresSafeArea()
+                .animation(HJMotion.gated(.easeInOut(duration: 0.35), reduceMotion: reduceMotion), value: washTint)
             
-            VStack(spacing: 0) {
-                // Header
-                header
-                
-                Spacer()
-                
-                // Card Stack
-                if let track = currentTrack {
-                    cardStack(track)
-                } else {
-                    emptyState
+            GeometryReader { geo in
+                let compact = geo.size.height < 700
+                let side = artSide(for: geo.size)
+                VStack(spacing: 0) {
+                    // Header
+                    header(compact: compact)
+                    
+                    // Card Stack: artwork sits right under the header,
+                    // title block centered under it (Chris, Nov 28: "info
+                    // centered").
+                    if let track = currentTrack {
+                        cardStack(track, side: side, compact: compact)
+                            .padding(.top, HJSpace.s16)
+                        Spacer(minLength: 0)
+                    } else {
+                        Spacer()
+                        emptyState
+                        Spacer()
+                    }
+                    
+                    // Progress & Controls
+                    controlsSection
+                        .padding(.horizontal, Theme.Spacing.lg)
+                        .padding(.bottom, 120)
                 }
-                
-                Spacer()
-                
-                // Progress & Controls
-                controlsSection
-                    .padding(.horizontal, Theme.Spacing.lg)
-                    .padding(.bottom, 120)
+                .frame(width: geo.size.width, height: geo.size.height)
             }
             
             // Full-screen discovery loading overlay
@@ -153,6 +169,9 @@ struct PlaylistPlayerView: View {
         }
         .onAppear { loadRarity() }
         .onChange(of: audioPlayer.currentTrack?.id) { _ in loadRarity() }
+        .task(id: currentTrack?.track.album.albumArtURL) {
+            await loadCoverTint()
+        }
         .sheet(isPresented: $showRaritySheet) {
             if let rarity = artistRarity, let track = currentTrack {
                 RaritySheet(rarity: rarity, trackName: track.track.name)
@@ -217,7 +236,7 @@ struct PlaylistPlayerView: View {
     
     // MARK: - Header
     
-    private var header: some View {
+    private func header(compact: Bool) -> some View {
         HStack {
             Button(action: { 
                 if let onMinimize = onMinimize {
@@ -227,46 +246,81 @@ struct PlaylistPlayerView: View {
                 }
             }) {
                 Image(systemName: "chevron.down")
-                    .font(.title2)
-                    .foregroundColor(Theme.Colors.textSecondary)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(Theme.Colors.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .subtleGlass(in: Circle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Minimize player")
             
             Spacer()
             
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 Text("Hidden Jams")
-                    .font(Theme.Typography.headline)
+                    .font(.headline)
                     .foregroundColor(Theme.Colors.textPrimary)
                 
-                // Free tier: ONE cumulative monthly counter from the quota
-                // manager ("Track N of 50"), never the batch size. Hidden
-                // for subscribers (and shown again if Simulate free tier).
-                if !discoveryQuota.isUnlimited {
-                    Text("Track \(max(discoveryQuota.usedThisMonth, 1)) of \(DiscoveryQuotaManager.freeMonthlyLimit)")
-                        .font(Theme.Typography.caption)
-                        .foregroundColor(Theme.Colors.textSecondary)
-                }
-                
+                // One meta line (Chris, Nov 28: "Track counter and source
+                // one line"). Free tier: ONE cumulative monthly counter
+                // from the quota manager, never the batch size; hidden for
+                // subscribers (and shown again if Simulate free tier).
                 // Deck source: swipe-right saves go to this service's
                 // "HJ - {Genre}" playlist (build 57: source-service-only saves).
-                Text(deckSourceName)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(Theme.Colors.textSecondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .brandGlass(Theme.Colors.chipFill, in: Capsule(), interactive: false)
+                Text(headerMetaLine)
+                    .hjEyebrow(secondaryTextColor)
+                    .monospacedDigit()
+                    .lineLimit(1)
             }
             
             Spacer()
             
-            // Placeholder for balance
-            Image(systemName: "chevron.down")
-                .font(.title2)
-                .foregroundColor(.clear)
+            // Balances the minimize button
+            Color.clear.frame(width: 44, height: 44)
         }
-        .padding(.horizontal, Theme.Spacing.lg)
-        .padding(.top, 60)
-        .padding(.bottom, Theme.Spacing.md)
+        .padding(.horizontal, HJSpace.margin)
+        .padding(.top, compact ? 24 : 60)
+    }
+
+    /// "TRACK 3 OF 50 · SPOTIFY" (free) or "SPOTIFY" (unlimited).
+    private var headerMetaLine: String {
+        let source = deckSourceName.uppercased()
+        guard !discoveryQuota.isUnlimited else { return source }
+        return "Track \(max(discoveryQuota.usedThisMonth, 1)) of \(DiscoveryQuotaManager.freeMonthlyLimit) · \(source)"
+    }
+
+    /// Wash only in dark mode; light mode keeps the paper canvas.
+    private var washTint: CoverTintRGB? {
+        themeManager.isLight ? nil : coverTint
+    }
+
+    /// Artist, meta and rarity figures: 72% white on a wash (#A19DA8 drops
+    /// below 4.5:1 on mid-tone washes).
+    private var secondaryTextColor: Color {
+        washTint == nil ? Theme.Colors.textSecondary : Color.white.opacity(CoverTint.secondaryTextOpacity)
+    }
+
+    /// Artwork fills the 20 pt column (353 pt on iPhone 17), clamped on short
+    /// screens so the title and rarity pill stay above the mini player.
+    private func artSide(for size: CGSize) -> CGFloat {
+        let column = max(size.width - 2 * HJSpace.margin, 0)
+        let compact = size.height < 700
+        let headerBottom: CGFloat = (compact ? 24 : 60) + 44 + HJSpace.s16
+        let titleBlock: CGFloat = 122
+        let bottomChrome: CGFloat = 176 // mini player + tab bar
+        let fit = size.height - headerBottom - titleBlock - bottomChrome
+        return max(200, min(column, fit))
+    }
+
+    private func loadCoverTint() async {
+        let url = currentTrack?.track.album.albumArtURL
+        if let cached = CoverTintStore.shared.cachedTint(for: url) {
+            coverTint = cached
+            return
+        }
+        let tint = await CoverTintStore.shared.tint(for: url)
+        guard !Task.isCancelled else { return }
+        coverTint = tint
     }
     
     /// Which service this deck was discovered from. The deck is always
@@ -279,14 +333,14 @@ struct PlaylistPlayerView: View {
     
     // MARK: - Card Stack
     
-    private func cardStack(_ track: RecommendedTrack) -> some View {
+    private func cardStack(_ track: RecommendedTrack, side: CGFloat, compact: Bool) -> some View {
         ZStack(alignment: .top) {
             // Render cards from back to front using visibleTracks
             ForEach(visibleTracks, id: \.id) { cardTrack in
                 let isCurrentCard = cardTrack.id == track.id
                 let isNextCard = !isCurrentCard
                 
-                cardView(for: cardTrack, isCurrentCard: isCurrentCard)
+                cardView(for: cardTrack, isCurrentCard: isCurrentCard, side: side, compact: compact)
                     // Only apply swipe transforms to the current (front) card
                     .scaleEffect(isCurrentCard ? cardScale : 0.95)
                     .offset(x: isCurrentCard ? cardOffset.width : 0, y: 0)
@@ -295,7 +349,7 @@ struct PlaylistPlayerView: View {
                     .zIndex(isCurrentCard ? 1 : 0)
                     .allowsHitTesting(isCurrentCard)
                     // Smooth spring animation for when next card becomes current
-                    .animation(.spring(response: 0.35, dampingFraction: 0.8), value: isCurrentCard)
+                    .animation(HJMotion.card, value: isCurrentCard)
                     .gesture(
                         isCurrentCard ?
                         DragGesture()
@@ -307,7 +361,7 @@ struct PlaylistPlayerView: View {
             
             // Refresh button behind the last card when there's no next track
             if visibleTracks.count == 1 {
-                refreshRevealView
+                refreshRevealView(side: side)
                     .opacity(1.0 - cardOpacity) // Reveals as current card fades
                     .zIndex(-1)
             }
@@ -315,35 +369,35 @@ struct PlaylistPlayerView: View {
     }
     
     // Single card view with album art and text
-    private func cardView(for track: RecommendedTrack, isCurrentCard: Bool) -> some View {
-        VStack(spacing: 12) {
-            // Album Art with overlays
+    private func cardView(for track: RecommendedTrack, isCurrentCard: Bool, side: CGFloat, compact: Bool) -> some View {
+        VStack(spacing: 0) {
+            // Album art: the hero. Fills the column, r16, hairline, no
+            // shadow (polish restyle).
             ZStack {
                 AsyncImage(url: track.track.album.albumArtURL) { image in
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fill)
                 } placeholder: {
-                    Rectangle()
-                        .fill(Theme.Colors.spotifyDarkGray)
+                    HJArtPlaceholder(cornerRadius: HJRadius.art, iconSize: 40)
                 }
-                .frame(width: 320, height: 320)
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .frame(width: side, height: side)
+                .clipShape(RoundedRectangle(cornerRadius: HJRadius.art, style: .continuous))
+                .hjArtHairline()
                 
                 // Only show overlays on current card being swiped
                 if isCurrentCard {
-                    likeOverlay
-                    skipOverlay
+                    likeOverlay(side: side)
+                    skipOverlay(side: side)
                 }
             }
-            .applyShadow(Theme.Shadows.large)
             
             // Track Info - ONLY show for current card to prevent overlap
             if isCurrentCard {
-                VStack(spacing: 6) {
+                VStack(spacing: 2) {
                     // Tappable song title - opens track in Spotify (or Apple Music page for Apple tracks)
                     Text(track.track.name)
-                        .font(Theme.Typography.title)
+                        .font(.title.bold())
                         .foregroundColor(Theme.Colors.textPrimary)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
@@ -353,8 +407,8 @@ struct PlaylistPlayerView: View {
 
                     // Tappable artist name - opens first artist in Spotify
                     Text(track.track.artistNames)
-                        .font(Theme.Typography.body)
-                        .foregroundColor(Theme.Colors.textSecondary)
+                        .font(.title3)
+                        .foregroundColor(secondaryTextColor)
                         .lineLimit(1)
                         .onTapGesture {
                             if track.track.isSpotifyOrigin,
@@ -364,13 +418,13 @@ struct PlaylistPlayerView: View {
                         }
 
                     // Rarity pill — tap (or swipe up on artwork) for stats
-                    RarityPill(rarity: artistRarity)
+                    RarityPill(rarity: artistRarity, secondary: secondaryTextColor)
                         .onTapGesture { showRaritySheet = true }
-                        .padding(.top, 4)
-                        .padding(.bottom, 16)
+                        .padding(.top, compact ? HJSpace.s8 : 14)
                 }
-                .padding(.top, 32)
-                .padding(.horizontal, Theme.Spacing.md)
+                .frame(maxWidth: .infinity)
+                .padding(.top, compact ? 14 : HJSpace.s20)
+                .padding(.horizontal, HJSpace.margin)
             }
         }
     }
@@ -466,7 +520,7 @@ struct PlaylistPlayerView: View {
     }
 
     // Refresh button that appears behind the last card
-    private var refreshRevealView: some View {
+    private func refreshRevealView(side: CGFloat) -> some View {
         VStack(spacing: Theme.Spacing.lg) {
             Image(systemName: "sparkles")
                 .font(.system(size: 50))
@@ -489,20 +543,20 @@ struct PlaylistPlayerView: View {
                     .brandGlass(Theme.Colors.lime, in: Capsule())
             }
         }
-        .frame(width: 320, height: 320)
+        .frame(width: side, height: side)
         .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
+            RoundedRectangle(cornerRadius: HJRadius.art, style: .continuous)
                 .fill(Theme.Colors.lavender.opacity(0.18))
         )
     }
     
     // MARK: - Overlays
     
-    private var likeOverlay: some View {
+    private func likeOverlay(side: CGFloat) -> some View {
         Group {
             if cardOffset.width > 30 {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    RoundedRectangle(cornerRadius: HJRadius.art, style: .continuous)
                         .fill(Theme.Colors.lime.opacity(0.55))
                     
                     VStack(spacing: 6) {
@@ -514,17 +568,17 @@ struct PlaylistPlayerView: View {
                             .foregroundColor(.white)
                     }
                 }
-                .frame(width: 320, height: 320)
+                .frame(width: side, height: side)
                 .opacity(min(Double(cardOffset.width) / 100, 1.0))
             }
         }
     }
     
-    private var skipOverlay: some View {
+    private func skipOverlay(side: CGFloat) -> some View {
         Group {
             if cardOffset.width < -30 {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    RoundedRectangle(cornerRadius: HJRadius.art, style: .continuous)
                         .fill(Color(hex: "FF7A85").opacity(0.55))
                     
                     VStack(spacing: 6) {
@@ -536,7 +590,7 @@ struct PlaylistPlayerView: View {
                             .foregroundColor(.white)
                     }
                 }
-                .frame(width: 320, height: 320)
+                .frame(width: side, height: side)
                 .opacity(min(Double(-cardOffset.width) / 100, 1.0))
             }
         }
@@ -700,17 +754,22 @@ struct PlaylistPlayerView: View {
     }
     
     private var emptyState: some View {
-        VStack(spacing: Theme.Spacing.lg) {
+        // Exhausted deck (polish restyle): lime check, title2, footnote
+        // count, lime capsule.
+        VStack(spacing: HJSpace.s12) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 60))
-                .foregroundColor(Theme.Colors.spotifyGreen)
+                .font(.system(size: 56))
+                .foregroundColor(Theme.Colors.lime)
             
-            Text("You've Listened to Everything!")
-                .font(Theme.Typography.title)
+            Text("You've listened to everything")
+                .font(.title2.bold())
                 .foregroundColor(Theme.Colors.textPrimary)
+                .multilineTextAlignment(.center)
+                .padding(.top, HJSpace.s8)
             
             Text("Listened to \(recommendations.count) tracks")
-                .font(Theme.Typography.body2)
+                .font(.subheadline)
+                .monospacedDigit()
                 .foregroundColor(Theme.Colors.textSecondary)
             
             // Refresh button - revealed after all songs
@@ -719,19 +778,20 @@ struct PlaylistPlayerView: View {
                     onDiscoverMore()
                 }
             }) {
-                HStack {
+                HStack(spacing: HJSpace.s8) {
                     Image(systemName: "sparkles")
                     Text("Refresh")
                 }
-                .font(Theme.Typography.headline)
+                .font(.headline)
                 .foregroundColor(Theme.Colors.textOnPastel)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Theme.Spacing.md)
+                .padding(.horizontal, 28)
+                .frame(height: 56)
                 .brandGlass(Theme.Colors.lime, in: Capsule())
             }
-            .padding(.top, Theme.Spacing.md)
+            .buttonStyle(.plain)
+            .padding(.top, HJSpace.s12)
         }
-        .padding(Theme.Spacing.xl)
+        .padding(.horizontal, HJSpace.margin)
     }
     
     // MARK: - Helpers
