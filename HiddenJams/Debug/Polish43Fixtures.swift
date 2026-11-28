@@ -1,0 +1,164 @@
+//
+//  Polish43Fixtures.swift
+//  HiddenJams
+//
+//  TOOLING ONLY (branch tooling/screens-43-polish, never merged).
+//  Native captures of PR #43 (polish restyle, Player C) for the side-by-sides
+//  with the /polish/ prototype: same covers, same demo state.
+//
+
+#if DEBUG
+import SwiftUI
+import UIKit
+
+enum Polish43Fixtures {
+    struct Song { let id, name, artist, art: String; let pop: Int; let followers: Int; let genre: String }
+    static let songs: [Song] = [
+        Song(id: "p43freq", name: "Frequency", artist: "Del Campo", art: "p43-frequency", pop: 22, followers: 6_200, genre: "house"),
+        Song(id: "p43mit", name: "Show Me How", artist: "Men I Trust", art: "p43-mentrust", pop: 60, followers: 900_000, genre: "indie"),
+        Song(id: "p43arooj", name: "Mohabbat", artist: "Arooj Aftab", art: "p43-arooj", pop: 45, followers: 120_000, genre: "electronic"),
+        Song(id: "p43khru", name: "Maria También", artist: "Khruangbin", art: "p43-khruangbin", pop: 65, followers: 1_500_000, genre: "techno"),
+    ]
+
+    static func coverURL(_ name: String) -> URL? {
+        if let u = Bundle.main.url(forResource: name, withExtension: "jpg") { return u }
+        let u = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent(name + ".jpg")
+        return FileManager.default.fileExists(atPath: u.path) ? u : nil
+    }
+
+    static func spotifyTrack(_ s: Song) -> SpotifyTrack {
+        let artist = SpotifyArtist(spotifyId: s.id + "-artist", name: s.artist, genres: [s.genre],
+                                   popularity: s.pop, images: nil, followers: SpotifyFollowers(total: s.followers))
+        let images: [SpotifyImage] = coverURL(s.art).map { [SpotifyImage(url: $0, height: 600, width: 600)] } ?? []
+        let album = SpotifyAlbum(spotifyId: s.id + "-album", name: s.name, images: images,
+                                 releaseDate: nil, tracks: nil, artists: nil)
+        return SpotifyTrack(spotifyId: s.id, name: s.name, artists: [artist], album: album, popularity: s.pop,
+                            previewUrl: nil, uri: "spotify:track:\(s.id)", durationMs: 30_000)
+    }
+
+    static func rec(_ s: Song, suffix: String = "") -> RecommendedTrack {
+        let t = spotifyTrack(s)
+        return RecommendedTrack(id: s.id + suffix, spotifyURI: t.uri, track: t,
+                                matchScore: 0.9, obscurityScore: 0.9, recencyScore: 0.5, totalScore: 0.8,
+                                obscurityReason: "capture", matchExplanation: "capture",
+                                similarToTrack: nil, similarityReasons: [])
+    }
+
+    static let deck: [RecommendedTrack] = songs.map { rec($0) }
+    /// Home "Gems found" = 8 (same as the prototype).
+    static let gems: [RecommendedTrack] = (0..<8).map { i in rec(songs[i % songs.count], suffix: "-\(i)") }
+
+    static let env: Polish43Env = {
+        let e = Polish43Env()
+        // Demo state: same as the prototype stills.
+        let genres: Set<String> = ["drum and bass", "house", "techno"]
+        if let d = try? JSONEncoder().encode(genres) { UserDefaults.standard.set(d, forKey: "selectedGenres") }
+        ThemeManager.shared.mode = .dark
+        e.audio.queue = deck
+        e.audio.currentIndex = 0
+        e.audio.currentTrack = deck[0]
+        e.audio.isPlaying = true
+        e.audio.duration = 30
+        e.audio.currentTime = 12
+        e.auth.user = SpotifyUser(id: "p43", displayName: "Chris", email: nil, images: nil, product: nil)
+        var p = e.analyzer.profile
+        p.totalTracksAnalyzed = 1248
+        p.lastAnalyzed = Date()
+        p.genreWeights = ["house": 0.24, "drum and bass": 0.19, "techno": 0.13, "jungle": 0.09, "electronic": 0.08,
+                          "indie": 0.07, "ambient": 0.06, "garage": 0.05, "dub": 0.04, "trip hop": 0.03, "soul": 0.02]
+        e.analyzer.profile = p
+        let libraryCounts: [(String, Int)] = [("house", 298), ("drum and bass", 237), ("techno", 162), ("jungle", 112),
+                                              ("electronic", 98), ("indie", 87)]
+        var library: [LibraryTrack] = []
+        for (g, n) in libraryCounts {
+            for i in 0..<n {
+                library.append(LibraryTrack(id: "lib-\(g)-\(i)", title: "T\(i)", artistName: "A\(i)", albumName: "Al",
+                                            releaseDate: nil, genreNames: [g], durationMs: 200_000, artworkURL: nil,
+                                            source: .spotify))
+            }
+        }
+        e.analyzer.libraryTracks = library
+        e.engine.discoveredGems = gems
+        // "Discovered by genre" pills on Stats > Genres.
+        for g in gems where !ListeningStatsStore.shared.plays.contains(where: { $0.trackId == g.id }) {
+            ListeningStatsStore.shared.recordPlay(g)
+        }
+        let quota = DiscoveryQuotaManager.shared
+        if quota.isUnlimited { quota.simulateFreeTier = true }
+        quota.setUsedThisMonthForCapture(3)
+        for s in songs.reversed() where !SavedGemsStore.shared.contains(spotifyTrack(s)) {
+            SavedGemsStore.shared.save(spotifyTrack(s))
+        }
+        return e
+    }()
+
+    @ViewBuilder
+    static func screen(_ name: String) -> some View {
+        let e = env
+        Group {
+            switch name {
+            case "p43:player": P43Shell(tab: .player, mini: true) {
+                PlaylistPlayerView(recommendations: deck, onSave: { _ in })
+            }
+            case "p43:home": P43Shell(tab: .home, mini: true) {
+                DashboardView(discoveryEngine: e.engine)
+            }
+            case "p43:nowplaying": ExpandedPlayerView()
+            case "p43:genres": P43Shell(tab: .profile, mini: false) {
+                NavigationStack { ProfileStatDetailView(focus: .genres, deckGemCount: 8) }
+            }
+            case "p43:profile": P43Shell(tab: .profile, mini: false) {
+                ProfileView(deckGemCount: 8)
+            }
+            case "p43:gems": P43Shell(tab: .profile, mini: false) {
+                NavigationStack { SavedGemsListView() }
+            }
+            default: Color.red
+            }
+        }
+        .environmentObject(e.audio)
+        .environmentObject(e.auth)
+        .environmentObject(e.apple)
+        .environmentObject(e.sources)
+        .environmentObject(e.analyzer)
+        .environmentObject(e.api)
+        .environmentObject(ThemeManager.shared)
+        .environmentObject(SubscriptionManager.shared)
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// Laid out as ContentView + MainTabView: content and the Liquid tab bar
+/// (ignoring safe areas), then the mini player 92 pt above the bottom.
+private struct P43Shell<Content: View>: View {
+    let tab: MainTabView.Tab
+    let mini: Bool
+    @ViewBuilder var content: Content
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Theme.Colors.backgroundGradient.ignoresSafeArea()
+            ZStack(alignment: .bottom) {
+                content
+                LiquidTabBar(selectedTab: .constant(tab))
+                    .padding(.horizontal, Theme.Spacing.lg)
+                    .padding(.bottom, 20)
+            }
+            .ignoresSafeArea()
+            if mini {
+                MiniPlayerView(onTapTrack: {})
+                    .padding(.bottom, 92)
+            }
+        }
+    }
+}
+
+final class Polish43Env: ObservableObject {
+    let audio = AudioPreviewManager()
+    let auth = SpotifyAuthManager()
+    let apple = AppleMusicService()
+    lazy var sources = MusicSourceManager(spotifyAuth: auth, appleMusic: apple)
+    lazy var analyzer = AIProfileAnalyzer(appleMusicService: apple)
+    let api = SpotifyAPIService()
+    let engine = EnhancedHiddenGemsDiscovery()
+}
+#endif
