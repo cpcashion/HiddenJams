@@ -93,7 +93,7 @@ struct RaritySheet: View {
                 }
                 .frame(height: 12)
 
-                Text(String(format: "Rarer than %.1f%% of artists on Spotify", rarity.rarerThanPercent))
+                Text(rarity.rarerThanCaption)
                     .font(.subheadline)
                     .foregroundColor(Theme.Colors.textPrimary)
                     .multilineTextAlignment(.center)
