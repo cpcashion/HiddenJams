@@ -68,15 +68,31 @@ struct ArtistRarity {
     }
 }
 
+/// The slice of `LastFmService` rarity needs (lets tests stub the network).
+protocol ArtistListenerStatsProviding {
+    func getArtistInfo(name: String) async throws -> LastFmArtistInfo
+}
+extension LastFmService: ArtistListenerStatsProviding {}
+
+/// The slice of `SpotifyAPIService` rarity needs (lets tests stub the network).
+protocol SpotifyArtistDetailsProviding {
+    func getArtists(ids: [String], token: String) async throws -> [SpotifyArtist]
+}
+extension SpotifyAPIService: SpotifyArtistDetailsProviding {}
+
 /// Computes artist rarity from Spotify + Last.fm. Cached per session.
 class RarityService {
     static let shared = RarityService()
 
     private var cache: [String: ArtistRarity] = [:]
-    private let spotifyAPI = SpotifyAPIService()
-    private let lastFmService = LastFmService()
+    private let spotifyAPI: SpotifyArtistDetailsProviding
+    private let lastFmService: ArtistListenerStatsProviding
 
-    private init() {}
+    init(spotifyAPI: SpotifyArtistDetailsProviding = SpotifyAPIService(),
+         lastFm: ArtistListenerStatsProviding = LastFmService()) {
+        self.spotifyAPI = spotifyAPI
+        self.lastFmService = lastFm
+    }
 
     /// Rarity for an artist. Fetches full Spotify details + Last.fm stats if
     /// not cached. Spotify token is optional (Apple Music-only users get
