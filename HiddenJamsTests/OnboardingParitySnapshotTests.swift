@@ -192,6 +192,9 @@ final class OnboardingParitySnapshotTests: XCTestCase {
             Shot(name: "p43:genres", settled: 4.0, file: "genres.jpg"),
             Shot(name: "p43:profile", settled: 4.0, file: "profile.jpg"),
             Shot(name: "p43:gems", settled: 4.0, file: "gems.jpg"),
+            Shot(name: "p43:home-bottom", settled: 5.0, file: "home-b.jpg", scrollBottom: true),
+            Shot(name: "p43:home-bottom-old", settled: 5.0, file: "home-bo.jpg", scrollBottom: true),
+            Shot(name: "p43:gems-slow", settled: 12.0, file: "gems-slow.jpg"),
             Shot(name: "p43:player-nopreview", settled: 6.0, file: "player-nopreview.jpg"),
             Shot(name: "p43:player-ax", settled: 6.0, file: "player-ax.jpg"),
             Shot(name: "p43:player-ax-nopreview", settled: 6.0, file: "player-ax-nopreview.jpg"),
@@ -262,8 +265,9 @@ final class OnboardingParitySnapshotTests: XCTestCase {
         if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "spotify" {
             return ["p43:player", "p43:home", "p43:gems", "p43:profile"]
         }
+        if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "gemsslow" { return ["p43:gems-slow"] }
         if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "extra" {
-            return ["p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview", "p43:home"]
+            return ["p43:home-bottom", "p43:home-bottom-old"]
         }
         return _only
     }

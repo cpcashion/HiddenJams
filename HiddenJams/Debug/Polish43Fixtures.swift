@@ -105,7 +105,10 @@ enum Polish43Fixtures {
             case "p43:player", "p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview": P43Shell(tab: .player, mini: true) {
                 PlaylistPlayerView(recommendations: deck, onSave: { _ in })
             }
-            case "p43:home": P43Shell(tab: .home, mini: true) {
+            case "p43:gems-slow": P43Shell(tab: .profile, mini: false) {
+                P43Pushed { SavedGemsListView() }
+            }
+            case "p43:home", "p43:home-bottom", "p43:home-bottom-old": P43Shell(tab: .home, mini: true, oldInset: name.hasSuffix("-old")) {
                 DashboardView(discoveryEngine: e.engine)
             }
             case "p43:nowplaying": ExpandedPlayerView()
@@ -139,6 +142,8 @@ enum Polish43Fixtures {
 private struct P43Shell<Content: View>: View {
     let tab: MainTabView.Tab
     let mini: Bool
+    /// Round-1 behaviour: the fixed 100 pt bottom padding (no measured inset).
+    var oldInset = false
     @ViewBuilder var content: Content
     // Same measuring as ContentView (BottomChromeInset.swift).
     @State private var miniPlayerTop: CGFloat?
@@ -154,7 +159,7 @@ private struct P43Shell<Content: View>: View {
             }
             .ignoresSafeArea()
             .environment(\.hjBottomChromeInset,
-                         HJBottomChrome.inset(screenBottom: screenBottom,
+                         oldInset ? 100 : HJBottomChrome.inset(screenBottom: screenBottom,
                                               miniPlayerTop: mini ? miniPlayerTop : nil,
                                               tabBarInset: 100))
             if mini {

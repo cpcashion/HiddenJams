@@ -58,22 +58,26 @@ jobs:
       - name: Shoot
         run: |
           for udid in $(cat udids.txt); do
-            for variant in extra; do
+            for variant in extra gemsslow; do
               rm -rf HiddenJamsTests/.hjsnap-progress
               xcrun simctl boot "$udid" || true
-              export TEST_RUNNER_HJ_VARIANT=extra TEST_RUNNER_HJ_FILE_SUFFIX=-x
+              if [ "$variant" = gemsslow ]; then
+                export TEST_RUNNER_HJ_VARIANT=gemsslow TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1
+              else
+                export TEST_RUNNER_HJ_VARIANT=extra TEST_RUNNER_HJ_FILE_SUFFIX=-x
+                unset TEST_RUNNER_HJ_CORNER_SPOTIFY
+              fi
               xcodebuild test-without-building -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
                 -destination "id=$udid" -derivedDataPath dd \
                 -only-testing:HiddenJamsTests/OnboardingParitySnapshotTests CODE_SIGNING_ALLOWED=NO \
                 > shoot.log 2>&1 || true
-              grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" shoot.log || true
-              tail -15 shoot.log | cut -c1-300
+              grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" shoot.log | head -20 || true
             done
             xcrun simctl shutdown "$udid" || true
           done
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-extra
+          name: screens-43-extra2
           path: screens-out
           if-no-files-found: warn
