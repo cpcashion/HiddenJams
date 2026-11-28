@@ -61,25 +61,45 @@ nonisolated enum CoverTintSampling {
     }
 }
 
-/// Per-URL cache of clamped cover washes.
+/// Reference wrapper so a (possibly nil-free) tint can live in an NSCache.
+final class CoverTintBox {
+    let tint: CoverTintRGB
+    init(_ tint: CoverTintRGB) { self.tint = tint }
+}
+
+/// Per-URL cache of clamped cover washes. The art itself comes from
+/// `CoverArtStore`, so the cover is downloaded once and shared by the image
+/// views and the tint. Bounded (NSCache, countLimit) and coalesced.
 final class CoverTintStore {
     static let shared = CoverTintStore()
-    private var cache: [URL: CoverTintRGB] = [:]
+    static let countLimit = 64
+
+    private let cache: NSCache<NSURL, CoverTintBox> = {
+        let cache = NSCache<NSURL, CoverTintBox>()
+        cache.countLimit = CoverTintStore.countLimit
+        return cache
+    }()
+    private var inFlight: [URL: Task<CoverTintRGB?, Never>] = [:]
 
     func cachedTint(for url: URL?) -> CoverTintRGB? {
         guard let url else { return nil }
-        return cache[url]
+        return cache.object(forKey: url as NSURL)?.tint
     }
 
     func tint(for url: URL?) async -> CoverTintRGB? {
         guard let url else { return nil }
-        if let hit = cache[url] { return hit }
-        guard let result = try? await URLSession.shared.data(from: url) else { return nil }
-        let data = result.0
-        let wash = await Task.detached(priority: .utility) {
-            CoverTintSampling.wash(from: data)
-        }.value
-        if let wash { cache[url] = wash }
+        if let hit = cachedTint(for: url) { return hit }
+        if let running = inFlight[url] { return await running.value }
+        let task = Task { () -> CoverTintRGB? in
+            guard let data = await CoverArtStore.shared.data(for: url) else { return nil }
+            return await Task.detached(priority: .utility) {
+                CoverTintSampling.wash(from: data)
+            }.value
+        }
+        inFlight[url] = task
+        let wash = await task.value
+        inFlight[url] = nil
+        if let wash { cache.setObject(CoverTintBox(wash), forKey: url as NSURL) }
         return wash
     }
 }

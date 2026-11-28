@@ -11,12 +11,14 @@
 //    title3, headline/body, subheadline, footnote, plus a monospaced
 //    caption2 "eyebrow" for meta lines and figures.
 //  • Spacing: 4/8 grid, one 20 pt screen margin.
-//  • Radii: 8 (thumbs, tiles), 16 (artwork), 20 (stat tiles), 24 (cards).
+//  • Radii: 8 (thumbs), 16 (artwork), 20 (stat tiles), 24 (cards). Art
+//    radii sit behind HJRadius.art / .thumb so Spotify's 8/4 is one switch.
 //  • Motion: four native springs. Reduce Motion drops the animation.
 //  • Depth: no drop shadows or glows on content; a 1 pt hairline instead.
 //
 
 import SwiftUI
+import Foundation
 
 enum HJSpace {
     static let s4: CGFloat = 4
@@ -31,10 +33,30 @@ enum HJSpace {
 }
 
 enum HJRadius {
-    static let thumb: CGFloat = 8
-    static let art: CGFloat = 16
+    /// Approved prototype corners: 16 pt large art, 8 pt small art.
+    static let approvedArt: CGFloat = 16
+    static let approvedThumb: CGFloat = 8
+    /// Spotify-guideline corners: 8 pt large art, 4 pt small art.
+    static let spotifyArt: CGFloat = 8
+    static let spotifyThumb: CGFloat = 4
+
+    /// Large artwork (Player, Now Playing, deck overlays). Approved 16 by
+    /// default; Spotify-guideline 8 with the `-HJArtCornerSpotify YES`
+    /// launch argument (or `defaults write … HJArtCornerSpotify -bool YES`).
+    /// Read once at launch, off by default, so tests and release builds are
+    /// unaffected. To make Spotify's corners the default, change
+    /// `HJArtCorners.useSpotifyGuideline` to `true`.
+    static var art: CGFloat { HJArtCorners.useSpotifyGuideline ? spotifyArt : approvedArt }
+    /// Small artwork (mini player, list rows).
+    static var thumb: CGFloat { HJArtCorners.useSpotifyGuideline ? spotifyThumb : approvedThumb }
     static let tile: CGFloat = 20
     static let card: CGFloat = 24
+}
+
+enum HJArtCorners {
+    /// The single switch. Defaults to false (approved prototype radii);
+    /// a launch argument can turn it on for side-by-side captures.
+    static let useSpotifyGuideline: Bool = UserDefaults.standard.bool(forKey: "HJArtCornerSpotify")
 }
 
 enum HJType {

@@ -58,9 +58,7 @@ struct ExpandedPlayerView: View {
                 Color.clear
                     .aspectRatio(1, contentMode: .fit)
                     .overlay {
-                        AsyncImage(url: track.track.album.images.first?.url) { image in
-                            image.resizable().aspectRatio(contentMode: .fill)
-                        } placeholder: {
+                        CoverArtImage(url: track.track.album.images.first?.url) {
                             HJArtPlaceholder(cornerRadius: HJRadius.art, iconSize: 56)
                         }
                     }

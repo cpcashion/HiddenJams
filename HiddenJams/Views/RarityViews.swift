@@ -33,6 +33,11 @@ struct RarityPill: View {
         .padding(.horizontal, 12)
         .frame(height: 28)
         .glassEffect(.regular, in: Capsule())
+        // Visual size stays 28 pt; the tap area grows to 44 pt (the
+        // negative padding gives the extra height back to layout).
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .padding(.vertical, -8)
     }
 }
 

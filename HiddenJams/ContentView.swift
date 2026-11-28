@@ -16,6 +16,9 @@ struct ContentView: View {
     @State private var showExpandedPlayer = false
     /// Mini player artwork → Now Playing zoom (polish restyle).
     @Namespace private var playerZoom
+    /// Measured floating chrome (see BottomChromeInset.swift).
+    @State private var miniPlayerTop: CGFloat?
+    @State private var screenBottom: CGFloat = 0
     /// Set ONLY by the taste profile's final "Start digging" (onboarding
     /// v5). Existing installs already have it: earlier builds set it on
     /// every launch with a connected source.
@@ -35,6 +38,12 @@ struct ContentView: View {
             if sourceManager.hasConnectedSource && onboardingCompleted {
                 MainTabView(selectedTab: $selectedTab)
                     .environmentObject(audioManager)
+                    .environment(\.hjBottomChromeInset,
+                                 HJBottomChrome.inset(
+                                    screenBottom: screenBottom,
+                                    miniPlayerTop: Self.showsMiniPlayer(on: selectedTab) && audioManager.currentTrack != nil
+                                        ? miniPlayerTop : nil,
+                                    tabBarInset: 100))
                     .transition(.opacity.combined(with: .scale))
                     .zIndex(1)
 
@@ -47,6 +56,12 @@ struct ContentView: View {
                 if Self.showsMiniPlayer(on: selectedTab) {
                     MiniPlayerView(onTapTrack: { showExpandedPlayer = true }, zoomNamespace: playerZoom)
                         .environmentObject(audioManager)
+                        // Report the capsule's top edge so Home / Player clear it.
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.frame(in: .global).minY
+                        } action: { newValue in
+                            miniPlayerTop = newValue
+                        }
                         .zIndex(2)
                         .padding(.bottom, 92)
                         .animation(.easeInOut, value: audioManager.currentTrack?.id)
@@ -68,6 +83,16 @@ struct ContentView: View {
         }
         .animation(.easeInOut, value: sourceManager.hasConnectedSource)
         .animation(.easeInOut, value: onboardingCompleted)
+        // Measure the real screen bottom (safe area included).
+        .background(
+            Color.clear
+                .ignoresSafeArea()
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.frame(in: .global).maxY
+                } action: { newValue in
+                    screenBottom = newValue
+                }
+        )
         // Now Playing zooms out of the mini player's artwork (iOS zoom
         // transition, which also gives swipe-down to dismiss and a plain
         // cross-fade with Reduce Motion) instead of a hard sheet cut.

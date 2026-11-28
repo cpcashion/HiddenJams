@@ -19,6 +19,8 @@ struct MiniPlayerView: View {
     var onTapTrack: () -> Void = {}
     /// Namespace for the mini player → Now Playing zoom transition.
     var zoomNamespace: Namespace.ID? = nil
+    /// Observed so the glass tint follows a theme change while visible.
+    @ObservedObject private var themeManager = ThemeManager.shared
 
     /// Shared id for the zoom transition source (artwork).
     static let zoomSourceID = "miniPlayerArtwork"
@@ -26,29 +28,38 @@ struct MiniPlayerView: View {
     var body: some View {
         if let track = audioManager.currentTrack {
             HStack(spacing: HJSpace.s12) {
-                // Artwork
-                AsyncImage(url: track.track.album.images.first?.url) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: {
-                    HJArtPlaceholder(cornerRadius: HJRadius.thumb, iconSize: 15)
-                }
-                .frame(width: 40, height: 40)
-                .clipShape(RoundedRectangle(cornerRadius: HJRadius.thumb, style: .continuous))
-                .hjZoomSource(id: Self.zoomSourceID, in: zoomNamespace)
+                // Artwork + track info form ONE button (build 50: tapping the
+                // mini player expands it). The play/pause and next controls
+                // stay separate buttons, so VoiceOver reads three clear
+                // elements instead of one "button" wrapping buttons.
+                Button(action: onTapTrack) {
+                    HStack(spacing: HJSpace.s12) {
+                        CoverArtImage(url: track.track.album.images.first?.url) {
+                            HJArtPlaceholder(cornerRadius: HJRadius.thumb, iconSize: 15)
+                        }
+                        .frame(width: 40, height: 40)
+                        .clipShape(RoundedRectangle(cornerRadius: HJRadius.thumb, style: .continuous))
+                        .hjZoomSource(id: Self.zoomSourceID, in: zoomNamespace)
 
-                // Track info — tapping anywhere on the mini player expands
-                // it (build 50). The expanded player handles tap-to-source.
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(track.track.name)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundColor(Theme.Colors.textPrimary)
-                        .lineLimit(1)
-                    Text(track.track.artistNames)
-                        .font(.footnote)
-                        .foregroundColor(Theme.Colors.textSecondary)
-                        .lineLimit(1)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(track.track.name)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(Theme.Colors.textPrimary)
+                                .lineLimit(1)
+                            Text(track.track.artistNames)
+                                .font(.footnote)
+                                .foregroundColor(Theme.Colors.textSecondary)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Now playing: \(track.track.name), \(track.track.artistNames)")
+                .accessibilityHint("Opens Now Playing")
+                .accessibilityAddTraits(.isButton)
 
                 // Playback controls
                 Button(action: { audioManager.togglePlayPause() }) {
@@ -91,16 +102,14 @@ struct MiniPlayerView: View {
                 .padding(.horizontal, 22)
                 .padding(.bottom, 4)
                 .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
             // Same dark Liquid Glass capsule as the tab bar.
             .glassEffect(
-                .regular.tint(ThemeManager.shared.isLight ? Color.white.opacity(0.25) : Color.black.opacity(0.45)),
+                .regular.tint(themeManager.isLight ? Color.white.opacity(0.25) : Color.black.opacity(0.45)),
                 in: Capsule()
             )
             .padding(.horizontal, HJSpace.margin)
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onTapTrack)
-            .accessibilityAddTraits(.isButton)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }

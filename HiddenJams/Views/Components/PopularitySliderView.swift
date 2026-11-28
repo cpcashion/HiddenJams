@@ -98,7 +98,7 @@ struct PopularitySliderView: View {
                         .foregroundColor(popularityLevel > 0.7 ? .orange : Theme.Colors.textTertiary)
                     Text("Hot")
                         .font(.caption2)
-                        .foregroundColor(Theme.Colors.textTertiary)
+                        .foregroundColor(Theme.Colors.textSecondary)
                 }
                 .frame(width: 30)
             }

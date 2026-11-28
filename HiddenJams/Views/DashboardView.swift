@@ -43,6 +43,8 @@ struct DashboardView: View {
         self.onShowStat = onShowStat
     }
     
+    @Environment(\.hjBottomChromeInset) private var bottomChromeInset
+
     var body: some View {
         NavigationView {
             ZStack {
@@ -94,7 +96,9 @@ struct DashboardView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
-                    .padding(.bottom, 100)
+                    // Clears the tab bar and, when shown, the mini player
+                    // (measured by ContentView; was a fixed 100 pt).
+                    .padding(.bottom, bottomChromeInset)
                 }
                 
                 // Full-screen discovery loading overlay

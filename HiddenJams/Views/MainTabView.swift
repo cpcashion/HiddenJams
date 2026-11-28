@@ -358,6 +358,8 @@ struct MainTabView: View {
 
 struct LiquidTabBar: View {
     @Binding var selectedTab: MainTabView.Tab
+    /// Observed so the glass tint follows a theme change while visible.
+    @ObservedObject private var themeManager = ThemeManager.shared
     
     var body: some View {
         GlassEffectContainer {
@@ -395,7 +397,7 @@ struct LiquidTabBar: View {
         // Dark translucent liquid-glass capsule (build 76 references).
         .glassEffect(
             .regular
-                .tint(ThemeManager.shared.isLight ? Color.white.opacity(0.25) : Color.black.opacity(0.45))
+                .tint(themeManager.isLight ? Color.white.opacity(0.25) : Color.black.opacity(0.45))
                 .interactive(),
             in: .capsule
         )

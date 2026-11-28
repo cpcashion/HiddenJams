@@ -56,4 +56,29 @@ struct PolishRestyleTests {
         #expect(abs(wash.g - dark.g) < 0.0001)
         #expect(abs(wash.b - dark.b) < 0.0001)
     }
+
+    // MARK: - Bottom chrome inset
+
+    @Test func chromeInsetClearsTheMiniPlayerOnEveryScreen() {
+        // SE: 667 pt screen, mini player top at 519 pt (148 pt of chrome).
+        #expect(HJBottomChrome.inset(screenBottom: 667, miniPlayerTop: 519, tabBarInset: 100) == 164)
+        // iPhone 17: 874 pt screen, mini player top at 692 pt.
+        #expect(HJBottomChrome.inset(screenBottom: 874, miniPlayerTop: 692, tabBarInset: 100) == 198)
+    }
+
+    @Test func chromeInsetFallsBackToTabBarWithoutMiniPlayer() {
+        #expect(HJBottomChrome.inset(screenBottom: 667, miniPlayerTop: nil, tabBarInset: 100) == 100)
+        // Before the first measurement (screen height still 0).
+        #expect(HJBottomChrome.inset(screenBottom: 0, miniPlayerTop: 519, tabBarInset: 100) == 100)
+    }
+
+    // MARK: - Art corners
+
+    @Test func artCornerTokensHoldBothVariants() {
+        #expect(HJRadius.approvedArt == 16 && HJRadius.approvedThumb == 8)
+        #expect(HJRadius.spotifyArt == 8 && HJRadius.spotifyThumb == 4)
+        // Whatever the launch flag says, the live token is one of the two.
+        #expect(HJRadius.art == HJRadius.approvedArt || HJRadius.art == HJRadius.spotifyArt)
+        #expect(HJRadius.thumb == HJRadius.approvedThumb || HJRadius.thumb == HJRadius.spotifyThumb)
+    }
 }

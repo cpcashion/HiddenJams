@@ -655,7 +655,10 @@ struct ProfileRowLabel: View {
             Text(title)
                 .font(.body)
                 .foregroundColor(Theme.Colors.textPrimary)
-                .lineLimit(1)
+                // Wraps to a second line instead of truncating
+                // ("Separate playlists by genre" at 17 pt on 17 / Pro Max).
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if let value {
                 Text(value)
@@ -1007,7 +1010,7 @@ struct ProfileListeningView: View {
 
 /// Artwork + title row used in the pushed Profile lists.
 /// Polish restyle: 56 pt art (r8), body/subheadline type, no play glyph;
-/// the playing row gets a lime dot and lime title.
+/// the playing row gets an accent dot and accent title (the theme accent: lime in dark mode, plum in light mode).
 struct ProfileTrackRow: View {
     let rank: Int?
     let track: SpotifyTrack

@@ -24,6 +24,13 @@ struct PlaylistPlayerView: View {
     @State private var coverTint: CoverTintRGB?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var themeManager = ThemeManager.shared
+    /// Measured floating chrome (tab bar + mini player), from ContentView.
+    @Environment(\.hjBottomChromeInset) private var bottomChromeInset
+    /// Measured heights, so the artwork shrinks to whatever room is left
+    /// (larger Dynamic Type, the "Open in Spotify" button) instead of the
+    /// title block sliding behind the mini player. Seeded with typical values.
+    @State private var titleBlockHeight: CGFloat = 122
+    @State private var controlsHeight: CGFloat = 0
     
     let recommendations: [RecommendedTrack]
     let onSave: (RecommendedTrack) -> Void
@@ -87,7 +94,7 @@ struct PlaylistPlayerView: View {
             
             GeometryReader { geo in
                 let compact = geo.size.height < 700
-                let side = artSide(for: geo.size)
+                let side = artSide(for: geo.size, chromeInset: playerBottomInset)
                 VStack(spacing: 0) {
                     // Header
                     header(compact: compact)
@@ -108,7 +115,12 @@ struct PlaylistPlayerView: View {
                     // Progress & Controls
                     controlsSection
                         .padding(.horizontal, Theme.Spacing.lg)
-                        .padding(.bottom, 120)
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { newValue in
+                            controlsHeight = newValue
+                        }
+                        .padding(.bottom, playerBottomInset)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
             }
@@ -302,14 +314,20 @@ struct PlaylistPlayerView: View {
 
     /// Artwork fills the 20 pt column (353 pt on iPhone 17), clamped on short
     /// screens so the title and rarity pill stay above the mini player.
-    private func artSide(for size: CGSize) -> CGFloat {
+    private func artSide(for size: CGSize, chromeInset: CGFloat) -> CGFloat {
         let column = max(size.width - 2 * HJSpace.margin, 0)
         let compact = size.height < 700
         let headerBottom: CGFloat = (compact ? 24 : 60) + 44 + HJSpace.s16
-        let titleBlock: CGFloat = 122
-        let bottomChrome: CGFloat = 176 // mini player + tab bar
-        let fit = size.height - headerBottom - titleBlock - bottomChrome
-        return max(200, min(column, fit))
+        // Title block and controls are measured, not assumed.
+        let fit = size.height - headerBottom - titleBlockHeight - controlsHeight - chromeInset
+        // Floor keeps a usable hero at extreme text sizes.
+        return max(120, min(column, fit))
+    }
+
+    /// Clearance under the player: the measured tab bar + mini player,
+    /// never less than the previous fixed 120 pt.
+    private var playerBottomInset: CGFloat {
+        max(120, bottomChromeInset)
     }
 
     private func loadCoverTint() async {
@@ -374,11 +392,7 @@ struct PlaylistPlayerView: View {
             // Album art: the hero. Fills the column, r16, hairline, no
             // shadow (polish restyle).
             ZStack {
-                AsyncImage(url: track.track.album.albumArtURL) { image in
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                } placeholder: {
+                CoverArtImage(url: track.track.album.albumArtURL) {
                     HJArtPlaceholder(cornerRadius: HJRadius.art, iconSize: 40)
                 }
                 .frame(width: side, height: side)
@@ -425,6 +439,11 @@ struct PlaylistPlayerView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, compact ? 14 : HJSpace.s20)
                 .padding(.horizontal, HJSpace.margin)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { newValue in
+                    if newValue > 0 { titleBlockHeight = newValue }
+                }
             }
         }
     }
