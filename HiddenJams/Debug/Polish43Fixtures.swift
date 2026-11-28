@@ -55,6 +55,7 @@ enum Polish43Fixtures {
         let genres: Set<String> = ["drum and bass", "house", "techno"]
         if let d = try? JSONEncoder().encode(genres) { UserDefaults.standard.set(d, forKey: "selectedGenres") }
         ThemeManager.shared.mode = .dark
+        UserDefaults.standard.set(0.14, forKey: "popularitySliderLevel")  // Deep Cuts, popularity <= 25
         e.audio.queue = deck
         e.audio.currentIndex = 0
         e.audio.currentTrack = deck[0]
@@ -107,13 +108,13 @@ enum Polish43Fixtures {
             }
             case "p43:nowplaying": ExpandedPlayerView()
             case "p43:genres": P43Shell(tab: .profile, mini: false) {
-                NavigationStack { ProfileStatDetailView(focus: .genres, deckGemCount: 8) }
+                P43Pushed { ProfileStatDetailView(focus: .genres, deckGemCount: 8) }
             }
             case "p43:profile": P43Shell(tab: .profile, mini: false) {
                 ProfileView(deckGemCount: 8)
             }
             case "p43:gems": P43Shell(tab: .profile, mini: false) {
-                NavigationStack { SavedGemsListView() }
+                P43Pushed { SavedGemsListView() }
             }
             default: Color.red
             }
@@ -150,6 +151,19 @@ private struct P43Shell<Content: View>: View {
                 MiniPlayerView(onTapTrack: {})
                     .padding(.bottom, 92)
             }
+        }
+    }
+}
+
+/// A detail screen pushed on a NavigationStack (system back button), as
+/// Profile pushes it.
+private struct P43Pushed<Detail: View>: View {
+    @ViewBuilder var detail: Detail
+    @State private var pushed = true
+    var body: some View {
+        NavigationStack {
+            Theme.Colors.backgroundGradient.ignoresSafeArea()
+                .navigationDestination(isPresented: $pushed) { detail }
         }
     }
 }
