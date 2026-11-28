@@ -247,6 +247,12 @@ def encrypt_for_box(text):
     b = lambda x: base64.b64encode(x).decode()
     return _j.dumps({"ek": b(ek), "n": b(n), "ct": b(ct)})
 
+if MODE == "tf-status":
+    # STRICTLY READ-ONLY TestFlight status (not in WRITE, so call() refuses any non-GET).
+    sys.path.insert(0, HERE)
+    import tf
+    tf.run(get, APP_ID); sys.exit(0)
+
 if MODE in ("attach", "attach-plan"):
     # Attach BUILD_NUMBER to the rejected 1.6.1 version + swap the per-build notes line. No resubmit.
     sys.path.insert(0, HERE)
