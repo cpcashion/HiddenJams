@@ -37,7 +37,14 @@ jobs:
           if not se:
               se = find(lambda n: n.endswith('e') and 'iPhone' in n)  # smallest current model (e.g. 16e)
           pm = find(lambda n: 'Pro Max' in n)
-          ids = [x for x in [se, pm] if x]
+          import re
+          std = find(lambda n: n == 'iPhone 17')
+          if not std:
+              c = [d['name'] for d in devs if re.fullmatch(r'iPhone \d+', d['name'])]
+              c.sort(key=lambda n: int(n.split()[1]))
+              std = find(lambda n: n == c[-1]) if c else None
+          print('standard', [d['name'] for d in devs if d['udid'] == std])
+          ids = [x for x in [std, se, pm] if x]
           print('using', ids)
           open('udids.txt','w').write('\n'.join(ids) + '\n')
           PY

@@ -59,6 +59,7 @@ enum Polish43Fixtures {
         e.audio.currentIndex = 0
         e.audio.currentTrack = deck[0]
         e.audio.isPlaying = true
+        e.audio.hasPreview = true   // preview loaded, as in the prototype (no "Open in Spotify" pill)
         e.audio.duration = 30
         e.audio.currentTime = 12
         e.auth.user = SpotifyUser(id: "p43", displayName: "Chris", email: nil, images: nil, product: nil)
