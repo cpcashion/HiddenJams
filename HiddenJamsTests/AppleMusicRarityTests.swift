@@ -20,11 +20,10 @@ struct AppleMusicRarityTests {
         var listeners: Int?
         func getArtistInfo(name: String) async throws -> LastFmArtistInfo {
             guard let listeners else { throw LastFmError.invalidResponse }
-            return LastFmArtistInfo(
-                name: name,
-                stats: .init(listeners: String(listeners), playcount: String(listeners * 7)),
-                tags: nil
-            )
+            let json = """
+            {"name": "\(name)", "stats": {"listeners": "\(listeners)", "playcount": "\(listeners * 7)"}}
+            """
+            return try JSONDecoder().decode(LastFmArtistInfo.self, from: Data(json.utf8))
         }
     }
 
