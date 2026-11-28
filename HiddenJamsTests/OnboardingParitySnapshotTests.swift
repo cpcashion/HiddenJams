@@ -262,6 +262,9 @@ final class OnboardingParitySnapshotTests: XCTestCase {
         if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "spotify" {
             return ["p43:player", "p43:home", "p43:gems", "p43:profile"]
         }
+        if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "extra" {
+            return ["p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview", "p43:home"]
+        }
         return _only
     }
     private static let _only: [String] = ["p43:player", "p43:home", "p43:nowplaying", "p43:genres", "p43:profile", "p43:gems"]

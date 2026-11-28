@@ -44,7 +44,7 @@ jobs:
               c.sort(key=lambda n: int(n.split()[1]))
               std = find(lambda n: n == c[-1]) if c else None
           print('standard', [d['name'] for d in devs if d['udid'] == std])
-          ids = [x for x in [std, se, pm] if x]
+          ids = [x for x in [std, se] if x]
           print('using', ids)
           open('udids.txt','w').write('\n'.join(ids) + '\n')
           PY
@@ -58,14 +58,10 @@ jobs:
       - name: Shoot
         run: |
           for udid in $(cat udids.txt); do
-            for variant in main spotify; do
+            for variant in extra; do
               rm -rf HiddenJamsTests/.hjsnap-progress
               xcrun simctl boot "$udid" || true
-              if [ "$variant" = spotify ]; then
-                export TEST_RUNNER_HJ_CORNER_SPOTIFY=1 TEST_RUNNER_HJ_FILE_SUFFIX=-spotify TEST_RUNNER_HJ_VARIANT=spotify
-              else
-                unset TEST_RUNNER_HJ_CORNER_SPOTIFY TEST_RUNNER_HJ_FILE_SUFFIX TEST_RUNNER_HJ_VARIANT
-              fi
+              export TEST_RUNNER_HJ_VARIANT=extra TEST_RUNNER_HJ_FILE_SUFFIX=-x
               xcodebuild test-without-building -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
                 -destination "id=$udid" -derivedDataPath dd \
                 -only-testing:HiddenJamsTests/OnboardingParitySnapshotTests CODE_SIGNING_ALLOWED=NO \
@@ -76,6 +72,6 @@ jobs:
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-polish
+          name: screens-43-extra
           path: screens-out
           if-no-files-found: warn
