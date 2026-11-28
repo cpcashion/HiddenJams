@@ -10,6 +10,7 @@
 #if DEBUG
 import SwiftUI
 import UIKit
+import Combine
 
 enum Polish43Fixtures {
     struct Song { let id, name, artist, art: String; let pop: Int; let followers: Int; let genre: String }
