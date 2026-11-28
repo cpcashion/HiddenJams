@@ -58,12 +58,19 @@ jobs:
       - name: Shoot
         run: |
           for udid in $(cat udids.txt); do
-            rm -rf HiddenJamsTests/.hjsnap-progress
-            xcrun simctl boot "$udid" || true
-            xcodebuild test-without-building -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
-              -destination "id=$udid" -derivedDataPath dd \
-              -only-testing:HiddenJamsTests/OnboardingParitySnapshotTests CODE_SIGNING_ALLOWED=NO \
-              | grep -E "HJSNAP-(PNG|DEVICE|DONE|STEP CRASH|STEP GAVE)|error|Executed" || true
+            for variant in main spotify; do
+              rm -rf HiddenJamsTests/.hjsnap-progress
+              xcrun simctl boot "$udid" || true
+              if [ "$variant" = spotify ]; then
+                export TEST_RUNNER_HJ_CORNER_SPOTIFY=1 TEST_RUNNER_HJ_FILE_SUFFIX=-spotify TEST_RUNNER_HJ_VARIANT=spotify
+              else
+                unset TEST_RUNNER_HJ_CORNER_SPOTIFY TEST_RUNNER_HJ_FILE_SUFFIX TEST_RUNNER_HJ_VARIANT
+              fi
+              xcodebuild test-without-building -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
+                -destination "id=$udid" -derivedDataPath dd \
+                -only-testing:HiddenJamsTests/OnboardingParitySnapshotTests CODE_SIGNING_ALLOWED=NO \
+                | grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" || true
+            done
             xcrun simctl shutdown "$udid" || true
           done
           find screens-out -type f | sort

@@ -98,9 +98,11 @@ enum Polish43Fixtures {
     @ViewBuilder
     static func screen(_ name: String) -> some View {
         let e = env
+        // "-nopreview": track without a preview, so "Open in Spotify" shows.
+        let _ = { e.audio.hasPreview = !name.contains("nopreview") }()
         Group {
             switch name {
-            case "p43:player": P43Shell(tab: .player, mini: true) {
+            case "p43:player", "p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview": P43Shell(tab: .player, mini: true) {
                 PlaylistPlayerView(recommendations: deck, onSave: { _ in })
             }
             case "p43:home": P43Shell(tab: .home, mini: true) {
@@ -128,6 +130,7 @@ enum Polish43Fixtures {
         .environmentObject(ThemeManager.shared)
         .environmentObject(SubscriptionManager.shared)
         .environment(\.colorScheme, .dark)
+        .environment(\.dynamicTypeSize, name.contains("-ax") ? .accessibility1 : .large)
     }
 }
 
@@ -137,6 +140,9 @@ private struct P43Shell<Content: View>: View {
     let tab: MainTabView.Tab
     let mini: Bool
     @ViewBuilder var content: Content
+    // Same measuring as ContentView (BottomChromeInset.swift).
+    @State private var miniPlayerTop: CGFloat?
+    @State private var screenBottom: CGFloat = 0
     var body: some View {
         ZStack(alignment: .bottom) {
             Theme.Colors.backgroundGradient.ignoresSafeArea()
@@ -147,11 +153,24 @@ private struct P43Shell<Content: View>: View {
                     .padding(.bottom, 20)
             }
             .ignoresSafeArea()
+            .environment(\.hjBottomChromeInset,
+                         HJBottomChrome.inset(screenBottom: screenBottom,
+                                              miniPlayerTop: mini ? miniPlayerTop : nil,
+                                              tabBarInset: 100))
             if mini {
                 MiniPlayerView(onTapTrack: {})
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.frame(in: .global).minY
+                    } action: { miniPlayerTop = $0 }
                     .padding(.bottom, 92)
             }
         }
+        .background(
+            Color.clear.ignoresSafeArea()
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.frame(in: .global).maxY
+                } action: { screenBottom = $0 }
+        )
     }
 }
 

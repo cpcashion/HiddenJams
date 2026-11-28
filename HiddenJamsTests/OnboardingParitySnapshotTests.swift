@@ -148,7 +148,8 @@ final class OnboardingParitySnapshotTests: XCTestCase {
     private func flush() {
         for p in pending where p.settled {
             try? FileManager.default.createDirectory(at: Self.pngDir, withIntermediateDirectories: true)
-            let name = (p.file as NSString).deletingPathExtension.replacingOccurrences(of: "/", with: "_") + ".png"
+            let suffix = ProcessInfo.processInfo.environment["HJ_FILE_SUFFIX"] ?? ""
+            let name = (p.file as NSString).deletingPathExtension.replacingOccurrences(of: "/", with: "_") + suffix + ".png"
             if let png = p.image.pngData() {
                 try? png.write(to: Self.pngDir.appendingPathComponent(name))
                 print("HJSNAP-PNG \(Self.pngDir.lastPathComponent)/\(name) \(png.count)")
@@ -191,6 +192,9 @@ final class OnboardingParitySnapshotTests: XCTestCase {
             Shot(name: "p43:genres", settled: 4.0, file: "genres.jpg"),
             Shot(name: "p43:profile", settled: 4.0, file: "profile.jpg"),
             Shot(name: "p43:gems", settled: 4.0, file: "gems.jpg"),
+            Shot(name: "p43:player-nopreview", settled: 6.0, file: "player-nopreview.jpg"),
+            Shot(name: "p43:player-ax", settled: 6.0, file: "player-ax.jpg"),
+            Shot(name: "p43:player-ax-nopreview", settled: 6.0, file: "player-ax-nopreview.jpg"),
         ]
         let screens: [Shot] = [
             Shot(name: "01-intro", motion: [0.4, 0.8, 1.2, 1.6, 2.0, 2.6, 3.4], settled: 6.0),
@@ -254,7 +258,13 @@ final class OnboardingParitySnapshotTests: XCTestCase {
     /// Build 88 fixes were captured with: the sheet:{old,new}:{se,promax}:{medium,large}
     /// states, facts:old:0, facts:new:0, facts:new:1, profile-after (run 44906538787);
     /// the real presented glass sheet with glass:new, glass:old (run 44909679064).
-    private static let only: [String] = ["p43:player", "p43:home", "p43:nowplaying", "p43:genres", "p43:profile", "p43:gems"]
+    private static var only: [String] {
+        if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "spotify" {
+            return ["p43:player", "p43:home", "p43:gems", "p43:profile"]
+        }
+        return _only
+    }
+    private static let _only: [String] = ["p43:player", "p43:home", "p43:nowplaying", "p43:genres", "p43:profile", "p43:gems"]
 
     /// Host crashes are intermittent; a crashed shot is retried (up to
     /// twice) by the next test method after xcodebuild relaunches the host.
@@ -312,6 +322,11 @@ final class OnboardingParitySnapshotTests: XCTestCase {
 
     private func runRemaining(_ pass: Int) async throws {
         try XCTSkipUnless(Self.enabled, "parity captures are off")
+        // Corner variant (Spotify 8/4) must be set before anything reads HJRadius.
+        if ProcessInfo.processInfo.environment["HJ_CORNER_SPOTIFY"] == "1" {
+            UserDefaults.standard.set(true, forKey: "HJArtCornerSpotify")
+        }
+        print("HJSNAP-INFO corners art=\(HJRadius.art) thumb=\(HJRadius.thumb)")
         step("pass \(pass)")
         if pass == 1 { dumpCrashReports() }
         let open = Self.shots.filter { let n = tries($0.file ?? $0.name); return n >= 0 && n < 2 }
