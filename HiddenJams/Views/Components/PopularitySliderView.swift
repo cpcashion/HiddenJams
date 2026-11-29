@@ -18,64 +18,60 @@ struct PopularitySliderView: View {
     // Track last haptic position to avoid too many feedbacks
     @State private var lastHapticValue: Double = 0
     
+    /// Thumb diameter.
+    private let thumbSize: CGFloat = 28
+
     var body: some View {
-        VStack(spacing: 12) {
+        // Polish restyle: one accent. Headline label in white with a
+        // monospaced figure, 4 pt track with a lime fill, surface card r24.
+        VStack(spacing: 14) {
             // Level indicator
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text(settings.levelDescription)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Theme.Colors.gemGold)
+                    .font(.headline)
+                    .foregroundColor(Theme.Colors.textPrimary)
                 
                 Spacer()
                 
                 Text("Popularity ≤ \(settings.popularityThreshold)")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.gray)
+                    .hjEyebrow()
+                    .monospacedDigit()
             }
             
             // Slider with endpoints
-            HStack(spacing: 16) {
+            HStack(spacing: HJSpace.s12) {
                 // Left endpoint - Deep cuts
-                VStack(spacing: 4) {
+                VStack(spacing: 3) {
                     Image(systemName: "diamond.fill")
-                        .font(.system(size: 16))
-                        .foregroundColor(popularityLevel < 0.3 ? Theme.Colors.gemGold : .gray.opacity(0.5))
+                        .font(.system(size: 13))
+                        .foregroundColor(popularityLevel < 0.3 ? Theme.Colors.gemGold : Theme.Colors.textTertiary)
                     Text("Deep")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.gray)
+                        .font(.caption2)
+                        .foregroundColor(Theme.Colors.textSecondary)
                 }
-                .frame(width: 40)
+                .frame(width: 30)
                 
                 // Custom styled slider
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         // Track background
                         Capsule()
-                            .fill(Theme.Colors.textPrimary.opacity(0.1))
-                            .frame(height: 8)
+                            .fill(Theme.Colors.textPrimary.opacity(0.14))
+                            .frame(height: 4)
                         
                         // Filled track
                         Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Theme.Colors.lavender,
-                                        Theme.Colors.lime
-                                    ],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: geometry.size.width * popularityLevel, height: 8)
+                            .fill(Theme.Colors.lime)
+                            .frame(width: geometry.size.width * popularityLevel, height: 4)
                         
                         // Thumb
                         Circle()
                             .fill(Color.clear)
-                            .frame(width: 24, height: 24)
+                            .frame(width: thumbSize, height: thumbSize)
                             .brandGlass(Theme.Colors.ctaFill, in: Circle())
                             .contentShape(Circle())
-                            .shadow(color: Theme.Colors.ctaFill.opacity(0.5), radius: 4, x: 0, y: 2)
-                            .offset(x: (geometry.size.width - 24) * popularityLevel)
+                            .shadow(color: Color.black.opacity(0.3), radius: 3, x: 0, y: 2)
+                            .offset(x: (geometry.size.width - thumbSize) * popularityLevel)
                             .gesture(
                                 DragGesture(minimumDistance: 0)
                                     .onChanged { value in
@@ -91,24 +87,24 @@ struct PopularitySliderView: View {
                                     }
                             )
                     }
+                    .frame(height: thumbSize)
                 }
-                .frame(height: 24)
+                .frame(height: thumbSize)
                 
                 // Right endpoint - Popular
-                VStack(spacing: 4) {
+                VStack(spacing: 3) {
                     Image(systemName: "flame.fill")
-                        .font(.system(size: 16))
-                        .foregroundColor(popularityLevel > 0.7 ? .orange : .gray.opacity(0.5))
+                        .font(.system(size: 13))
+                        .foregroundColor(popularityLevel > 0.7 ? .orange : Theme.Colors.textTertiary)
                     Text("Hot")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.gray)
+                        .font(.caption2)
+                        .foregroundColor(Theme.Colors.textSecondary)
                 }
-                .frame(width: 40)
+                .frame(width: 30)
             }
         }
-        .padding(16)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.CornerRadius.lg, style: .continuous))
+        .padding(HJSpace.s16)
+        .surfaceCard(radius: HJRadius.card)
     }
 }
 

@@ -216,7 +216,7 @@ struct ProfileStatsView: View {
             HStack(spacing: 10) {
                 tile("\(weights.count)", "In your taste", Theme.Colors.butter)
                 tile("\(discovered.count)", "Discovered", Theme.Colors.peach)
-                tile(sorted.first?.name.capitalized ?? "—", "Top genre", Theme.Colors.lavender)
+                tile(sorted.first.map { GenreName.display($0.name) } ?? "—", "Top genre", Theme.Colors.lavender)
             }
 
             if sorted.isEmpty {
@@ -230,15 +230,16 @@ struct ProfileStatsView: View {
                             let tracks = libraryCounts[entry.name.lowercased()] ?? 0
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Text(entry.name.capitalized)
-                                        .font(.system(size: 14, weight: .medium))
+                                    Text(GenreName.display(entry.name))
+                                        .font(.subheadline.weight(.medium))
                                         .foregroundColor(Theme.Colors.textPrimary)
                                         .lineLimit(1)
                                     Spacer()
                                     Text(tracks > 0
                                          ? "\(tracks) tracks · \(Int((share * 100).rounded()))%"
                                          : "\(Int((share * 100).rounded()))%")
-                                        .font(.system(size: 12))
+                                        .font(.footnote)
+                                        .monospacedDigit()
                                         .foregroundColor(Theme.Colors.textSecondary)
                                 }
                                 bar(fraction: entry.weight / topWeight, color: Theme.Colors.pastel(index))
@@ -252,7 +253,7 @@ struct ProfileStatsView: View {
                         caption("DISCOVERED BY GENRE")
                         FlowLayout(spacing: 8) {
                             ForEach(Array(discovered.enumerated()), id: \.offset) { index, entry in
-                                pill("\(entry.genre) · \(entry.count)", color: Theme.Colors.pastel(index))
+                                pill("\(GenreName.display(entry.genre)) · \(entry.count)", color: Theme.Colors.pastel(index))
                             }
                         }
                     }
@@ -263,8 +264,8 @@ struct ProfileStatsView: View {
                         caption("ALSO EXPLORED")
                         FlowLayout(spacing: 8) {
                             ForEach(sorted.dropFirst(8).map { $0.name }, id: \.self) { name in
-                                Text(name.capitalized)
-                                    .font(.system(size: 12, weight: .medium))
+                                Text(GenreName.display(name))
+                                    .font(.footnote.weight(.medium))
                                     .foregroundColor(Theme.Colors.textPrimary)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 6)
@@ -303,7 +304,7 @@ struct ProfileStatsView: View {
                 Image(systemName: icon)
                     .font(.system(size: 14, weight: .semibold))
                 Text(title)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.title3.weight(.semibold))
             }
             .foregroundColor(Theme.Colors.textPrimary)
         }
@@ -311,28 +312,35 @@ struct ProfileStatsView: View {
 
     private func caption(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundColor(Theme.Colors.textSecondary)
             .tracking(0.5)
+            .textCase(.uppercase)
     }
 
     private func tile(_ value: String, _ label: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
+            // Polish restyle: title tabular figure + footnote label.
+            // No count-up (held: changes App Store card 5).
+            Spacer(minLength: 0)
             Text(value)
-                .font(.system(size: 22, weight: .heavy))
+                .font(.title.bold())
+                .monospacedDigit()
                 .foregroundColor(Theme.Colors.textOnPastel)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(label)
-                .font(.system(size: 11, weight: .medium))
+                .font(.footnote)
                 .foregroundColor(Theme.Colors.textOnPastelSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
         .background(
-            RoundedRectangle(cornerRadius: Theme.CornerRadius.lg, style: .continuous)
+            RoundedRectangle(cornerRadius: HJRadius.tile, style: .continuous)
                 .fill(color)
         )
     }
@@ -340,19 +348,20 @@ struct ProfileStatsView: View {
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .surfaceCard()
+            .padding(HJSpace.s16)
+            .surfaceCard(radius: HJRadius.card)
     }
 
     private func countRow(_ label: String, _ count: Int, total: Int, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(label)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundColor(Theme.Colors.textPrimary)
                 Spacer()
                 Text("\(count)")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
                     .foregroundColor(Theme.Colors.textPrimary)
             }
             bar(fraction: Double(count) / Double(max(total, 1)), color: color)
@@ -372,7 +381,7 @@ struct ProfileStatsView: View {
 
     private func pill(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundColor(Theme.Colors.textOnPastel)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -381,7 +390,7 @@ struct ProfileStatsView: View {
 
     private func emptyNote(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(.footnote)
             .foregroundColor(Theme.Colors.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
     }

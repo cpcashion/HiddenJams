@@ -358,6 +358,8 @@ struct MainTabView: View {
 
 struct LiquidTabBar: View {
     @Binding var selectedTab: MainTabView.Tab
+    /// Observed so the glass tint follows a theme change while visible.
+    @ObservedObject private var themeManager = ThemeManager.shared
     
     var body: some View {
         GlassEffectContainer {
@@ -395,11 +397,12 @@ struct LiquidTabBar: View {
         // Dark translucent liquid-glass capsule (build 76 references).
         .glassEffect(
             .regular
-                .tint(ThemeManager.shared.isLight ? Color.white.opacity(0.25) : Color.black.opacity(0.45))
+                .tint(themeManager.isLight ? Color.white.opacity(0.25) : Color.black.opacity(0.45))
                 .interactive(),
             in: .capsule
         )
-        .shadow(color: Color.black.opacity(0.35), radius: 20, x: 0, y: 10)
+        // No drop shadow (polish restyle): the glass carries its own depth,
+        // matching the mini player capsule above it.
     }
 }
 
@@ -451,29 +454,40 @@ struct EmptyPlayerStateView: View {
         ZStack {
             Theme.Colors.backgroundGradient.ignoresSafeArea()
             
-            VStack(spacing: 20) {
-                Image(systemName: "music.note.list")
-                    .font(.system(size: 60))
-                    .foregroundColor(Theme.Colors.textTertiary)
+            // Polish restyle: plum tile, Dynamic Type, lime 56 pt CTA.
+            VStack(spacing: 0) {
+                RoundedRectangle(cornerRadius: HJRadius.card, style: .continuous)
+                    .fill(Theme.Colors.plum)
+                    .frame(width: 88, height: 88)
+                    .overlay(
+                        Image(systemName: "music.note")
+                            .font(.system(size: 34, weight: .regular))
+                            .foregroundColor(Color.white.opacity(0.55))
+                    )
+                    .hjArtHairline(cornerRadius: HJRadius.card)
                 
                 Text("No music yet")
-                    .font(Theme.Typography.title)
+                    .font(.title2.bold())
                     .foregroundColor(Theme.Colors.textPrimary)
+                    .padding(.top, HJSpace.s24)
                 
                 Text("Start a discovery session on Home to fill your player")
-                    .font(Theme.Typography.body2)
+                    .font(.subheadline)
                     .foregroundColor(Theme.Colors.textSecondary)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal)
+                    .padding(.horizontal, 40)
+                    .padding(.top, HJSpace.s8)
                 
                 Button(action: action) {
                     Text("Go to Home")
-                        .font(Theme.Typography.headline)
+                        .font(.headline)
                         .foregroundColor(Theme.Colors.buttonText)
-                        .padding(.horizontal, 32)
-                        .padding(.vertical, 16)
+                        .padding(.horizontal, 28)
+                        .frame(height: 56)
                         .brandGlass(Theme.Colors.lime, in: Capsule())
                 }
+                .buttonStyle(.plain)
+                .padding(.top, HJSpace.s24)
             }
         }
     }

@@ -221,7 +221,7 @@ struct ProfileView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(userProfile.profile.effectiveDisplayName)
-                            .font(.system(size: 22, weight: .semibold))
+                            .font(.title2.bold())
                             .foregroundColor(Theme.Colors.textPrimary)
                             .lineLimit(1)
                         if userProfile.isPremium {
@@ -235,7 +235,7 @@ struct ProfileView: View {
                         }
                     }
                     Text(connectedSummary)
-                        .font(.system(size: 13))
+                        .font(.subheadline)
                         .foregroundColor(Theme.Colors.textSecondary)
                         .lineLimit(1)
                 }
@@ -592,7 +592,7 @@ struct ProfileGroup<Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundColor(Theme.Colors.textSecondary)
                     .textCase(.uppercase)
                     .tracking(0.5)
@@ -601,16 +601,16 @@ struct ProfileGroup<Content: View>: View {
             VStack(spacing: 0) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
-                    RoundedRectangle(cornerRadius: Theme.CornerRadius.lg, style: .continuous)
+                    RoundedRectangle(cornerRadius: HJRadius.card, style: .continuous)
                         .fill(Theme.Colors.surface)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: Theme.CornerRadius.lg, style: .continuous)
+                    RoundedRectangle(cornerRadius: HJRadius.card, style: .continuous)
                         .stroke(Theme.Colors.textPrimary.opacity(0.06), lineWidth: 0.5)
                 )
             if let footer {
                 Text(footer)
-                    .font(.system(size: 12))
+                    .font(.footnote)
                     .foregroundColor(Theme.Colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 16)
@@ -653,13 +653,16 @@ struct ProfileRowLabel: View {
         HStack(spacing: 12) {
             ProfileIconBadge(icon: icon, tint: tint)
             Text(title)
-                .font(.system(size: 15, weight: .medium))
+                .font(.body)
                 .foregroundColor(Theme.Colors.textPrimary)
-                .lineLimit(1)
+                // Wraps to a second line instead of truncating
+                // ("Separate playlists by genre" at 17 pt on 17 / Pro Max).
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if let value {
                 Text(value)
-                    .font(.system(size: 15))
+                    .font(.body)
                     .foregroundColor(Theme.Colors.textSecondary)
                     .monospacedDigit()
             }
@@ -671,7 +674,8 @@ struct ProfileRowLabel: View {
         }
         .padding(.leading, 16)
         .padding(.trailing, showsChevron ? 16 : 0)
-        .padding(.vertical, 11)
+        .padding(.vertical, 8)
+        .frame(minHeight: 52)
         .contentShape(Rectangle())
     }
 }
@@ -733,7 +737,11 @@ struct SavedGemsListView: View {
                 ProfileGroup(nil) {
                     ForEach(Array(savedGems.savedTracks.enumerated()), id: \.element.id) { index, track in
                         if index > 0 { ProfileRowDivider() }
-                        ProfileTrackRow(rank: nil, track: track) {
+                        ProfileTrackRow(
+                            rank: nil,
+                            track: track,
+                            isNowPlaying: audioManager.currentTrack?.track.id == track.id
+                        ) {
                             let list = savedGems.savedTracks
                             audioManager.playSpotifyTracks(list, startingAt: index)
                         }
@@ -992,7 +1000,7 @@ struct ProfileListeningView: View {
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundColor(Theme.Colors.textSecondary)
             .textCase(.uppercase)
             .tracking(0.5)
@@ -1001,45 +1009,51 @@ struct ProfileListeningView: View {
 }
 
 /// Artwork + title row used in the pushed Profile lists.
+/// Polish restyle: 56 pt art (r8), body/subheadline type, no play glyph;
+/// the playing row gets an accent dot and accent title (the theme accent: lime in dark mode, plum in light mode).
 struct ProfileTrackRow: View {
     let rank: Int?
     let track: SpotifyTrack
+    var isNowPlaying: Bool = false
     let onPlay: () -> Void
 
     var body: some View {
         Button(action: onPlay) {
-            HStack(spacing: 12) {
+            HStack(spacing: HJSpace.s12) {
                 if let rank {
                     Text("\(rank)")
-                        .font(.system(size: 14, weight: .medium, design: .monospaced))
+                        .font(.system(.subheadline, design: .monospaced, weight: .medium))
                         .foregroundColor(Theme.Colors.textSecondary)
                         .frame(width: 22)
                 }
                 AsyncImage(url: track.album.images.first?.url) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
-                    RoundedRectangle(cornerRadius: 6).fill(Theme.Colors.chipFill)
+                    HJArtPlaceholder(cornerRadius: HJRadius.thumb, iconSize: 18)
                 }
-                .frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: HJRadius.thumb, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(track.name)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(Theme.Colors.textPrimary)
+                        .font(.body.weight(.medium))
+                        .foregroundColor(isNowPlaying ? Theme.Colors.gemGold : Theme.Colors.textPrimary)
                         .lineLimit(1)
                     Text(track.artistNames)
-                        .font(.system(size: 12))
+                        .font(.subheadline)
                         .foregroundColor(Theme.Colors.textSecondary)
                         .lineLimit(1)
                 }
-                Spacer()
-                Image(systemName: "play.fill")
-                    .font(.system(size: 10))
-                    .foregroundColor(Theme.Colors.textTertiary)
+                Spacer(minLength: HJSpace.s8)
+                if isNowPlaying {
+                    Circle()
+                        .fill(Theme.Colors.gemGold)
+                        .frame(width: 8, height: 8)
+                        .accessibilityLabel("Now playing")
+                }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, HJSpace.s16)
+            .padding(.vertical, HJSpace.s8)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -2,9 +2,10 @@
 //  ExpandedPlayerView.swift
 //  HiddenJams
 //
-//  Full-screen Now Playing sheet. Presented by tapping the mini-player
-//  shelf — Spotify-style expand-up with big artwork, scrubber, and
-//  transport controls. Drag down or tap the chevron to collapse.
+//  Full-screen Now Playing. Zooms out of the mini player's artwork
+//  (polish restyle, Player C: cover wash, centered title, no glows) with
+//  big artwork, scrubber, and transport controls. Swipe down or tap the
+//  chevron to collapse.
 //
 
 import SwiftUI
@@ -23,80 +24,79 @@ struct ExpandedPlayerView: View {
     @State private var artistRarity: ArtistRarity?
     @State private var showRaritySheet = false
 
+    // Player C cover wash (polish restyle)
+    @State private var coverTint: CoverTintRGB?
+    @ObservedObject private var themeManager = ThemeManager.shared
+
     var body: some View {
         if let track = audioManager.currentTrack {
             VStack(spacing: 0) {
-                // Grabber + collapse
+                // Collapse + title (glass chevron, headline title)
                 HStack {
                     Button(action: { dismiss() }) {
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundColor(Theme.Colors.textSecondary)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundColor(Theme.Colors.textPrimary)
                             .frame(width: 44, height: 44)
+                            .subtleGlass(in: Circle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close Now Playing")
                     Spacer()
                     Text("Now Playing")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(Theme.Colors.textSecondary)
-                        .textCase(.uppercase)
-                        .tracking(1)
+                        .font(.headline)
+                        .foregroundColor(Theme.Colors.textPrimary)
                     Spacer()
                     Color.clear.frame(width: 44, height: 44)
                 }
-                .padding(.top, 8)
-                .padding(.horizontal, 8)
+                .padding(.top, HJSpace.s8)
+                .padding(.horizontal, HJSpace.margin)
 
-                Spacer(minLength: 12)
+                Spacer(minLength: HJSpace.s8)
 
-                // Big artwork
-                AsyncImage(url: track.track.album.images.first?.url) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: {
-                    RoundedRectangle(cornerRadius: Theme.CornerRadius.card, style: .continuous)
-                        .fill(Theme.Colors.goldGradient)
-                        .overlay(
-                            Image(systemName: "music.note")
-                                .font(.system(size: 64))
-                                .foregroundColor(Theme.Colors.textSecondary)
-                        )
-                }
-                .frame(maxWidth: 340, maxHeight: 340)
-                .aspectRatio(1, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .shadow(color: Theme.Colors.magentaGlow.opacity(0.35), radius: 32, y: 10)
-                .padding(.horizontal, 32)
+                // Big artwork: fills the 20 pt column, r16, hairline, no glow.
+                Color.clear
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay {
+                        CoverArtImage(url: track.track.album.images.first?.url) {
+                            HJArtPlaceholder(cornerRadius: HJRadius.art, iconSize: 56)
+                        }
+                    }
+                .clipShape(RoundedRectangle(cornerRadius: HJRadius.art, style: .continuous))
+                .hjArtHairline()
+                .padding(.horizontal, HJSpace.margin)
 
-                Spacer(minLength: 20)
+                Spacer(minLength: HJSpace.s20)
 
-                // Title + artist — tapping opens the music source.
-                VStack(spacing: 6) {
+                // Title + artist, centered — tapping opens the music source.
+                VStack(spacing: 2) {
                     Text(track.track.name)
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.title2.bold())
                         .foregroundColor(Theme.Colors.textPrimary)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
-                        .padding(.horizontal, 32)
+                        .padding(.horizontal, HJSpace.margin)
                         .onTapGesture { _ = FullSongOpener.openFullSong(for: track) }
                     Text(track.track.artistNames)
-                        .font(.system(size: 16))
-                        .foregroundColor(Theme.Colors.textSecondary)
+                        .font(.title3)
+                        .foregroundColor(secondaryTextColor)
                         .lineLimit(1)
-                        .padding(.horizontal, 32)
+                        .padding(.horizontal, HJSpace.margin)
                         .onTapGesture { _ = FullSongOpener.openFullSong(for: track) }
 
                     // Rarity pill — tap for the full rarity sheet
-                    RarityPill(rarity: artistRarity)
+                    RarityPill(rarity: artistRarity, secondary: secondaryTextColor)
                         .onTapGesture { showRaritySheet = true }
-                        .padding(.top, 8)
-                        .padding(.bottom, 12)
+                        .padding(.top, 14)
+                        .padding(.bottom, HJSpace.s12)
                 }
                 .onAppear { loadRarity(for: track) }
                 .onChange(of: track.id) { _ in loadRarity(for: track) }
 
-                Spacer(minLength: 16)
+                Spacer(minLength: HJSpace.s16)
 
                 // Scrubber
-                VStack(spacing: 4) {
+                VStack(spacing: HJSpace.s4) {
                     Slider(
                         value: Binding(
                             get: { isScrubbing ? scrubValue : audioManager.currentTime },
@@ -114,61 +114,96 @@ struct ExpandedPlayerView: View {
                         }
                     )
                     .tint(Theme.Colors.lime)
-                    .padding(.horizontal, 32)
                     HStack {
                         Text(formatTime(isScrubbing ? scrubValue : audioManager.currentTime))
                         Spacer()
                         Text(formatTime(audioManager.duration))
                     }
-                    .font(.system(size: 12))
-                    .foregroundColor(Theme.Colors.textSecondary)
-                    .padding(.horizontal, 32)
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundColor(secondaryTextColor)
                 }
+                .padding(.horizontal, HJSpace.margin)
 
-                Spacer(minLength: 12)
+                Spacer(minLength: HJSpace.s12)
 
-                // Transport controls
-                // Liquid-glass transport capsule with a lime play disc.
+                // Transport: glass skips + lime play disc, no material
+                // capsule and no glow (polish restyle).
                 GlassEffectContainer {
                 HStack(spacing: 28) {
                     Button(action: { audioManager.playPrevious() }) {
                         Image(systemName: "backward.fill")
-                            .font(.system(size: 24))
+                            .font(.system(size: 22))
                             .foregroundColor(Theme.Colors.textPrimary)
                             .frame(width: 52, height: 52)
                             .subtleGlass(in: Circle())
                     }
+                    .accessibilityLabel("Previous track")
                     Button(action: { audioManager.togglePlayPause() }) {
                         Image(systemName: audioManager.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 28, weight: .bold))
                             .foregroundColor(Theme.Colors.textOnPastel)
                             .frame(width: 76, height: 76)
                             .brandGlass(Theme.Colors.lime, in: Circle())
-                            .shadow(color: Theme.Colors.lime.opacity(0.35), radius: 18, y: 6)
                     }
+                    .accessibilityLabel(audioManager.isPlaying ? "Pause" : "Play")
                     Button(action: { audioManager.playNext() }) {
                         Image(systemName: "forward.fill")
-                            .font(.system(size: 24))
+                            .font(.system(size: 22))
                             .foregroundColor(Theme.Colors.textPrimary)
                             .frame(width: 52, height: 52)
                             .subtleGlass(in: Circle())
                     }
+                    .accessibilityLabel("Next track")
                 }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .background(Capsule().fill(.ultraThinMaterial))
-                .overlay(Capsule().stroke(Color.white.opacity(0.10), lineWidth: 1))
-                .padding(.bottom, 24)
+                .padding(.bottom, 32)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.Colors.backgroundGradient.ignoresSafeArea())
+            .background(
+                ZStack {
+                    Theme.Colors.backgroundGradient
+                    CoverWash(tint: washTint)
+                        .animation(HJMotion.gated(.easeInOut(duration: 0.35), reduceMotion: reduceMotion), value: washTint)
+                }
+                .ignoresSafeArea()
+            )
+            .task(id: track.track.album.images.first?.url) {
+                await loadCoverTint(for: track.track.album.images.first?.url)
+            }
             .sheet(isPresented: $showRaritySheet) {
                 if let rarity = artistRarity, let track = audioManager.currentTrack {
                     RaritySheet(rarity: rarity, trackName: track.track.name)
                 }
             }
+        } else {
+            // Nothing loaded (e.g. the queue was cleared): close the cover
+            // rather than leave an empty full-screen page.
+            Theme.Colors.backgroundGradient
+                .ignoresSafeArea()
+                .onAppear { dismiss() }
         }
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Wash only in dark mode; light mode keeps the paper canvas.
+    private var washTint: CoverTintRGB? {
+        themeManager.isLight ? nil : coverTint
+    }
+
+    private var secondaryTextColor: Color {
+        washTint == nil ? Theme.Colors.textSecondary : Color.white.opacity(CoverTint.secondaryTextOpacity)
+    }
+
+    private func loadCoverTint(for url: URL?) async {
+        if let cached = CoverTintStore.shared.cachedTint(for: url) {
+            coverTint = cached
+            return
+        }
+        let tint = await CoverTintStore.shared.tint(for: url)
+        guard !Task.isCancelled else { return }
+        coverTint = tint
     }
 
     private func loadRarity(for track: RecommendedTrack) {
