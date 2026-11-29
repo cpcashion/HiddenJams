@@ -273,6 +273,7 @@ final class OnboardingParitySnapshotTests: XCTestCase {
         if v == "r3main" { return ["p43:player", "p43:home", "p43:nowplaying", "p43:genres", "p43:profile"] }
         if v == "r3extra" { return ["p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview", "p43:home-ax"] }
         if v == "r3sp" { return ["p43:gems-warm1", "p43:gems-warm2", "p43:gems-slow", "p43:player", "p43:home"] }
+        if v == "r3u" { return ["p43:player", "p43:player-nopreview", "p43:player-ax-nopreview", "p43:home"] }
         if v == "r3spmini" { return ["p43:player", "p43:home"] }
         if v == "r3g" { return ["p43:gems-warm1", "p43:gems-slow"] }
         if v == "r3home" { return ["p43:home-bottom"] }

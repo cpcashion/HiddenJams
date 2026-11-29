@@ -70,12 +70,13 @@ jobs:
           n=0
           for udid in $(cat udids.txt); do
             n=$((n+1))
-            if [ $n -eq 1 ]; then variants="r3gsp r3gdef r3main r3extra r3home r3sp"; else variants="r3gsp r3gdef r3home r3sp"; fi
+            if [ $n -eq 1 ]; then variants="r3u"; else variants=""; fi
             for variant in $variants; do
               rm -rf HiddenJamsTests/.hjsnap-progress
               xcrun simctl boot "$udid" || true
               unset TEST_RUNNER_HJ_CORNER_SPOTIFY TEST_RUNNER_HJ_FILE_SUFFIX
               case "$variant" in
+                r3u) export TEST_RUNNER_HJ_VARIANT=r3u TEST_RUNNER_HJ_FILE_SUFFIX=-u TEST_RUNNER_HJ_UIKIT_BOTTOM=1 ;;
                 r3gsp) export TEST_RUNNER_HJ_VARIANT=r3g TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1 ;;
                 r3gdef) export TEST_RUNNER_HJ_VARIANT=r3g TEST_RUNNER_HJ_FILE_SUFFIX=-d ;;
                 r3main) export TEST_RUNNER_HJ_VARIANT=r3main ;;
@@ -94,6 +95,6 @@ jobs:
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-r3c
+          name: screens-43-r3d
           path: screens-out
           if-no-files-found: warn

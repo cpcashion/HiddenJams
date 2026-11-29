@@ -162,6 +162,13 @@ private struct P43Shell<Content: View>: View {
         let safe = w?.safeAreaInsets.bottom ?? max(screenBottom - safeAreaBottomEdge, 0)
         return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: safe)
     }
+    /// HJ_UIKIT_BOTTOM=1: use the window's real height instead of the geometry measurement (diagnostic).
+    private var effectiveScreenBottom: CGFloat {
+        guard ProcessInfo.processInfo.environment["HJ_UIKIT_BOTTOM"] == "1",
+              let w = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap({ $0.windows }).first(where: { $0.isKeyWindow })
+        else { return screenBottom }
+        return w.bounds.height
+    }
     var body: some View {
         ZStack(alignment: .bottom) {
             Theme.Colors.backgroundGradient.ignoresSafeArea()
@@ -173,7 +180,7 @@ private struct P43Shell<Content: View>: View {
             }
             .ignoresSafeArea()
             .environment(\.hjBottomChromeInset,
-                         oldInset ? 100 : HJBottomChrome.inset(screenBottom: screenBottom,
+                         oldInset ? 100 : HJBottomChrome.inset(screenBottom: effectiveScreenBottom,
                                               miniPlayerTop: mini ? miniPlayerTop : nil,
                                               tabBarInset: 100))
             if mini {
