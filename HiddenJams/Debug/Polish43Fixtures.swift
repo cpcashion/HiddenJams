@@ -149,6 +149,10 @@ private struct P43Shell<Content: View>: View {
     @State private var miniPlayerTop: CGFloat?
     @State private var screenBottom: CGFloat = 0
     @State private var safeAreaBottomEdge: CGFloat = 0
+    static func logChrome(_ what: String, _ v: CGFloat) {
+        let w = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first(where: { $0.isKeyWindow })
+        print("HJSNAP-INFO chrome \(what)=\(v) uikitSafeBottom=\(w?.safeAreaInsets.bottom ?? -1) windowH=\(w?.bounds.height ?? -1)")
+    }
     /// Same as ContentView.miniPlayerBottomPadding (round 3: 104 pt on the SE).
     private var miniPlayerBottomPadding: CGFloat {
         guard screenBottom > 0, safeAreaBottomEdge > 0 else { return HJBottomChrome.miniPlayerBaseOffset }
@@ -180,13 +184,13 @@ private struct P43Shell<Content: View>: View {
             Color.clear
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.frame(in: .global).maxY
-                } action: { safeAreaBottomEdge = $0 }
+                } action: { safeAreaBottomEdge = $0; P43Shell<Content>.logChrome("safeEdge", $0) }
         )
         .background(
             Color.clear.ignoresSafeArea()
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.frame(in: .global).maxY
-                } action: { screenBottom = $0 }
+                } action: { screenBottom = $0; P43Shell<Content>.logChrome("screenBottom", $0) }
         )
     }
 }
