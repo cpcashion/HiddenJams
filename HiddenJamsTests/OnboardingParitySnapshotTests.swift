@@ -313,10 +313,6 @@ final class OnboardingParitySnapshotTests: XCTestCase {
         if n >= 2 { step("GAVE-UP \(key)"); return }
         setTries(key, n + 1)
         await show(shot.name)
-            await spin(until: Date().addingTimeInterval(1.5))
-            step("seed pass done \(shot.name)")
-        }
-        await show(shot.name)
         let t0 = OnboardingParityFixtures.epoch ?? Date()
         for t in shot.motion where false {
             await spin(until: t0.addingTimeInterval(t))
