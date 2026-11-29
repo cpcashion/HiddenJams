@@ -93,8 +93,9 @@ struct MiniPlayerView: View {
             .padding(.leading, 10)
             .padding(.trailing, 6)
             // 56 pt at normal sizes; grows with the text at accessibility sizes.
-            .frame(minHeight: 56)
-            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? HJSpace.s8 : 0)
+            .frame(minHeight: HJBottomChrome.miniPlayerMinHeight)
+            .padding(.vertical, dynamicTypeSize.isAccessibilitySize
+                     ? HJBottomChrome.miniPlayerAccessibilityVerticalPadding : 0)
             // Progress timeline — 2 pt line inside the capsule
             .overlay(alignment: .bottom) {
                 GeometryReader { geo in

@@ -46,16 +46,30 @@ enum HJBottomChrome {
         max(miniPlayerBaseOffset, tabBarTop + miniPlayerGap - safeAreaBottom)
     }
 
-    /// Mini player height at normal text sizes (it grows at accessibility
-    /// sizes; the measured top refines that).
-    static let miniPlayerHeight: CGFloat = 56
+    /// Mini player capsule: 56 pt minimum height (the same constant the
+    /// view uses), plus 8 pt above and below at accessibility text sizes,
+    /// where the artist line drops out and the title may wrap.
+    static let miniPlayerMinHeight: CGFloat = 56
+    static let miniPlayerAccessibilityVerticalPadding: CGFloat = 8
+    /// Expected mini player height for a text size (56 normally, 72 at
+    /// accessibility sizes). Larger accessibility sizes can grow past this;
+    /// the measured top refines it.
+    static func miniPlayerHeight(for dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        dynamicTypeSize.isAccessibilitySize
+            ? miniPlayerMinHeight + 2 * miniPlayerAccessibilityVerticalPadding
+            : miniPlayerMinHeight
+    }
 
     /// Deterministic top edge of the mini player from the window alone:
     /// window height - bottom safe area - mini player offset - its height.
     /// iPhone 17: 874 - 34 - 92 - 56 = 692. SE: 667 - 0 - 104 - 56 = 507.
-    static func expectedMiniPlayerTop(windowHeight: CGFloat, safeAreaBottom: CGFloat) -> CGFloat {
+    /// At accessibility sizes (72 pt): iPhone 17 676, SE 491.
+    static func expectedMiniPlayerTop(windowHeight: CGFloat,
+                                      safeAreaBottom: CGFloat,
+                                      dynamicTypeSize: DynamicTypeSize = .large) -> CGFloat {
         windowHeight - safeAreaBottom
-            - miniPlayerBottomPadding(safeAreaBottom: safeAreaBottom) - miniPlayerHeight
+            - miniPlayerBottomPadding(safeAreaBottom: safeAreaBottom)
+            - miniPlayerHeight(for: dynamicTypeSize)
     }
 
     /// The reserve the Player and Home use under the floating chrome. Correct
@@ -65,10 +79,13 @@ enum HJBottomChrome {
     static func reserve(window: HJWindowMetrics.Values?,
                         miniPlayerVisible: Bool,
                         measuredMiniPlayerTop: CGFloat?,
+                        dynamicTypeSize: DynamicTypeSize = .large,
                         tabBarInset: CGFloat = 100) -> CGFloat {
         guard miniPlayerVisible, let window else { return tabBarInset }
         let top = measuredMiniPlayerTop
-            ?? expectedMiniPlayerTop(windowHeight: window.height, safeAreaBottom: window.safeAreaBottom)
+            ?? expectedMiniPlayerTop(windowHeight: window.height,
+                                     safeAreaBottom: window.safeAreaBottom,
+                                     dynamicTypeSize: dynamicTypeSize)
         return inset(screenBottom: window.height, miniPlayerTop: top, tabBarInset: tabBarInset)
     }
 

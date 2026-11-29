@@ -18,6 +18,7 @@ struct ContentView: View {
     @Namespace private var playerZoom
     /// Measured floating chrome (see BottomChromeInset.swift).
     @State private var miniPlayerTop: CGFloat?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Only a re-render trigger (rotation / window resize); the numbers come
     /// from the window itself (see HJWindowMetrics).
     @State private var containerSize: CGSize = .zero
@@ -48,7 +49,8 @@ struct ContentView: View {
         HJBottomChrome.reserve(
             window: HJWindowMetrics.current(),
             miniPlayerVisible: Self.showsMiniPlayer(on: selectedTab) && audioManager.currentTrack != nil,
-            measuredMiniPlayerTop: miniPlayerTop)
+            measuredMiniPlayerTop: miniPlayerTop,
+            dynamicTypeSize: dynamicTypeSize)
     }
 
     var body: some View {

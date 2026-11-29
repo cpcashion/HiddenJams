@@ -140,4 +140,26 @@ struct PolishRestyleTests {
         #expect(HJBottomChrome.reserve(window: notched, miniPlayerVisible: false, measuredMiniPlayerTop: 692) == 100)
         #expect(HJBottomChrome.reserve(window: nil, miniPlayerVisible: true, measuredMiniPlayerTop: nil) == 100)
     }
+
+    // MARK: - Round 6: accessibility-size first paint
+
+    @Test func miniPlayerHeightFollowsDynamicType() {
+        #expect(HJBottomChrome.miniPlayerHeight(for: .large) == 56)
+        #expect(HJBottomChrome.miniPlayerHeight(for: .xxxLarge) == 56)
+        #expect(HJBottomChrome.miniPlayerHeight(for: .accessibility1) == 72)
+        #expect(HJBottomChrome.miniPlayerHeight(for: .accessibility3) == 72)
+    }
+
+    @Test func accessibilityFirstPaintReserveKeepsSixteenPointClearance() {
+        let notched = HJWindowMetrics.Values(height: 874, safeAreaBottom: 34)
+        let se = HJWindowMetrics.Values(height: 667, safeAreaBottom: 0)
+        // Accessibility L: mini player tops at 676 (iPhone 17) and 491 (SE).
+        #expect(HJBottomChrome.expectedMiniPlayerTop(windowHeight: 874, safeAreaBottom: 34, dynamicTypeSize: .accessibility3) == 676)
+        #expect(HJBottomChrome.expectedMiniPlayerTop(windowHeight: 667, safeAreaBottom: 0, dynamicTypeSize: .accessibility3) == 491)
+        #expect(HJBottomChrome.reserve(window: notched, miniPlayerVisible: true, measuredMiniPlayerTop: nil, dynamicTypeSize: .accessibility3) == 214)
+        #expect(HJBottomChrome.reserve(window: se, miniPlayerVisible: true, measuredMiniPlayerTop: nil, dynamicTypeSize: .accessibility3) == 192)
+        // Default sizes are unchanged.
+        #expect(HJBottomChrome.reserve(window: notched, miniPlayerVisible: true, measuredMiniPlayerTop: nil, dynamicTypeSize: .large) == 198)
+        #expect(HJBottomChrome.reserve(window: se, miniPlayerVisible: true, measuredMiniPlayerTop: nil, dynamicTypeSize: .large) == 176)
+    }
 }
