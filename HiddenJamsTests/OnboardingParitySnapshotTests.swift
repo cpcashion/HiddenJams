@@ -276,6 +276,7 @@ final class OnboardingParitySnapshotTests: XCTestCase {
         if v == "r4g" { return ["p43:gems-slow"] }
         if v == "r4m" { return ["p43:player", "p43:home", "p43:nowplaying", "p43:genres", "p43:profile"] }
         if v == "r4spm" { return ["p43:player", "p43:home"] }
+        if v == "r5" { return ["p43:player", "p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview", "p43:home", "p43:home-ax"] }
         if v == "r4seed" { return ["p43:player", "p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview", "p43:home", "p43:home-ax"] }
         if v == "r4dbg" { return ["p43:player", "p43:player-nopreview"] }
         if v == "r4a" { return ["p43:gems-slow", "p43:player", "p43:home", "p43:nowplaying", "p43:genres", "p43:profile"] }
@@ -311,9 +312,7 @@ final class OnboardingParitySnapshotTests: XCTestCase {
         if n < 0 { return }                       // done
         if n >= 2 { step("GAVE-UP \(key)"); return }
         setTries(key, n + 1)
-        if ProcessInfo.processInfo.environment["HJ_SEED"] == "1", shot.name.hasPrefix("p43:player") || shot.name.hasPrefix("p43:home") {
-            // Two-pass: the first show measures the mini player; the second starts from it.
-            await show(shot.name)
+        await show(shot.name)
             await spin(until: Date().addingTimeInterval(1.5))
             step("seed pass done \(shot.name)")
         }

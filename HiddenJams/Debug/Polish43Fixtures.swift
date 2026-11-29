@@ -98,7 +98,6 @@ enum Polish43Fixtures {
     @ViewBuilder
     static func screen(_ name: String) -> some View {
         let e = env
-        let _ = { P43Seed.key = name }()
         // "-nopreview": track without a preview, so "Open in Spotify" shows.
         let _ = { e.audio.hasPreview = !name.contains("nopreview") }()
         Group {
@@ -146,17 +145,18 @@ private struct P43Shell<Content: View>: View {
     /// Round-1 behaviour: the fixed 100 pt bottom padding (no measured inset).
     var oldInset = false
     @ViewBuilder var content: Content
-    // Same as ContentView (round 4): window metrics, SwiftUI geometry only as a re-render trigger.
-    // HJ_SEED=1: start from the mini player top measured on a previous show of the
-    // same screen (two-pass capture), in case state updates don't re-render here.
-    @State private var miniPlayerTop: CGFloat? = P43Seed.initial()
+    // Same as ContentView (round 5): reserve from the window on first paint, measured top refines it.
+    @State private var miniPlayerTop: CGFloat?
     @State private var containerSize: CGSize = .zero
     private var miniPlayerBottomPadding: CGFloat {
         guard let window = HJWindowMetrics.current() else { return HJBottomChrome.miniPlayerBaseOffset }
         return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: window.safeAreaBottom)
     }
+    private var bottomChromeReserve: CGFloat {
+        HJBottomChrome.reserve(window: HJWindowMetrics.current(), miniPlayerVisible: mini, measuredMiniPlayerTop: miniPlayerTop)
+    }
     var body: some View {
-        let _ = print("HJSNAP-INFO shell size=\(containerSize) tab=\(tab) mini=\(mini) miniTop=\(String(describing: miniPlayerTop)) win=\(String(describing: HJWindowMetrics.current())) inset=\(HJBottomChrome.inset(screenBottom: HJWindowMetrics.current()?.height ?? 0, miniPlayerTop: mini ? miniPlayerTop : nil, tabBarInset: 100)) pad=\(miniPlayerBottomPadding)")
+        let _ = print("HJSNAP-INFO shell size=\(containerSize) tab=\(tab) mini=\(mini) miniTop=\(String(describing: miniPlayerTop)) win=\(String(describing: HJWindowMetrics.current())) inset=\(bottomChromeReserve) pad=\(miniPlayerBottomPadding)")
         ZStack(alignment: .bottom) {
             Theme.Colors.backgroundGradient.ignoresSafeArea()
             ZStack(alignment: .bottom) {
@@ -166,15 +166,12 @@ private struct P43Shell<Content: View>: View {
                     .padding(.bottom, 20)
             }
             .ignoresSafeArea()
-            .environment(\.hjBottomChromeInset,
-                         HJBottomChrome.inset(screenBottom: HJWindowMetrics.current()?.height ?? 0,
-                                              miniPlayerTop: mini ? miniPlayerTop : nil,
-                                              tabBarInset: 100))
+            .environment(\.hjBottomChromeInset, bottomChromeReserve)
             if mini {
                 MiniPlayerView(onTapTrack: {})
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.frame(in: .global).minY
-                    } action: { let v = $0; print("HJSNAP-INFO shell action minY=\(v)"); P43Seed.store(v); miniPlayerTop = v }
+                    } action: { let v = $0; print("HJSNAP-INFO shell action minY=\(v)"); miniPlayerTop = v }
                     .padding(.bottom, miniPlayerBottomPadding)
             }
         }
@@ -185,15 +182,6 @@ private struct P43Shell<Content: View>: View {
                 } action: { print("HJSNAP-INFO shell action size=\($0)"); containerSize = $0 }
         )
     }
-}
-
-/// Capture tooling: mini player top per screen, reused by HJ_SEED=1 passes.
-enum P43Seed {
-    static var key = ""
-    static var tops: [String: CGFloat] = [:]
-    static var enabled: Bool { ProcessInfo.processInfo.environment["HJ_SEED"] == "1" }
-    static func initial() -> CGFloat? { enabled ? tops[key] : nil }
-    static func store(_ v: CGFloat) { tops[key] = v }
 }
 
 /// A detail screen pushed on a NavigationStack (system back button), as

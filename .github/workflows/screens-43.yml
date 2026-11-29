@@ -71,10 +71,10 @@ jobs:
           for udid in $(cat udids.txt); do
             # Gems covers only load on the first pass after a fresh boot, so each gems
             # pass gets a fresh simulator; the other passes reuse the booted one.
-            for variant in g1 g2 m x sp h seed; do
+            for variant in r5; do
               rm -rf HiddenJamsTests/.hjsnap-progress
               case "$variant" in
-                g1|g2)
+                g1|g2|r5)
                   xcrun simctl shutdown "$udid" || true
                   xcrun simctl erase "$udid" || true
                   xcrun simctl boot "$udid" || true ;;
@@ -88,7 +88,7 @@ jobs:
                 x) export TEST_RUNNER_HJ_VARIANT=r4b TEST_RUNNER_HJ_FILE_SUFFIX=-x ;;
                 sp) export TEST_RUNNER_HJ_VARIANT=r4spm TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1 ;;
                 h) export TEST_RUNNER_HJ_VARIANT=r3home TEST_RUNNER_HJ_FILE_SUFFIX=-h ;;
-                seed) export TEST_RUNNER_HJ_VARIANT=r4seed TEST_RUNNER_HJ_FILE_SUFFIX=-seed TEST_RUNNER_HJ_SEED=1 ;;
+                r5) export TEST_RUNNER_HJ_VARIANT=r5 TEST_RUNNER_HJ_FILE_SUFFIX=-r5 ;;
               esac
               xcodebuild test-without-building -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
                 -destination "id=$udid" -derivedDataPath dd \
@@ -103,6 +103,6 @@ jobs:
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-r4e
+          name: screens-43-r5
           path: screens-out
           if-no-files-found: warn
