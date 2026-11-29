@@ -153,7 +153,7 @@ private struct P43Shell<Content: View>: View {
         return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: window.safeAreaBottom)
     }
     var body: some View {
-        let _ = print("HJSNAP-INFO shell tab=\(tab) mini=\(mini) miniTop=\(String(describing: miniPlayerTop)) win=\(String(describing: HJWindowMetrics.current())) inset=\(HJBottomChrome.inset(screenBottom: HJWindowMetrics.current()?.height ?? 0, miniPlayerTop: mini ? miniPlayerTop : nil, tabBarInset: 100)) pad=\(miniPlayerBottomPadding)")
+        let _ = print("HJSNAP-INFO shell size=\(containerSize) tab=\(tab) mini=\(mini) miniTop=\(String(describing: miniPlayerTop)) win=\(String(describing: HJWindowMetrics.current())) inset=\(HJBottomChrome.inset(screenBottom: HJWindowMetrics.current()?.height ?? 0, miniPlayerTop: mini ? miniPlayerTop : nil, tabBarInset: 100)) pad=\(miniPlayerBottomPadding)")
         ZStack(alignment: .bottom) {
             Theme.Colors.backgroundGradient.ignoresSafeArea()
             ZStack(alignment: .bottom) {
@@ -171,7 +171,7 @@ private struct P43Shell<Content: View>: View {
                 MiniPlayerView(onTapTrack: {})
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.frame(in: .global).minY
-                    } action: { miniPlayerTop = $0 }
+                    } action: { print("HJSNAP-INFO shell action minY=\($0)"); miniPlayerTop = $0 }
                     .padding(.bottom, miniPlayerBottomPadding)
             }
         }
@@ -179,7 +179,7 @@ private struct P43Shell<Content: View>: View {
             Color.clear
                 .onGeometryChange(for: CGSize.self) { proxy in
                     proxy.size
-                } action: { containerSize = $0 }
+                } action: { print("HJSNAP-INFO shell action size=\($0)"); containerSize = $0 }
         )
     }
 }

@@ -85,13 +85,13 @@ jobs:
                 -destination "id=$udid" -derivedDataPath dd \
                 -only-testing:HiddenJamsTests/OnboardingParitySnapshotTests CODE_SIGNING_ALLOWED=NO \
                 > shoot.log 2>&1 || true
-              grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" shoot.log | grep -E 'HJSNAP-INFO shell' shoot.log | head -40; true # || true
+              grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" shoot.log | grep -E 'HJSNAP-INFO shell' shoot.log | awk '!s[$0]++' | head -40; true # || true
             done
             xcrun simctl shutdown "$udid" || true
           done
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-r4dbg
+          name: screens-43-r4dbg2
           path: screens-out
           if-no-files-found: warn
