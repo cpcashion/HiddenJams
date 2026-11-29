@@ -44,6 +44,9 @@ struct DashboardView: View {
     }
     
     @Environment(\.hjBottomChromeInset) private var bottomChromeInset
+    /// Short screens (SE): section gaps tighten from 24 to 20 pt so the stat
+    /// tiles end above the mini player at scroll top.
+    @State private var isShortScreen = false
 
     var body: some View {
         NavigationView {
@@ -52,7 +55,7 @@ struct DashboardView: View {
                 Theme.Colors.backgroundGradient.ignoresSafeArea()
                 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 24) {
+                    VStack(spacing: isShortScreen ? 20 : 24) {
                         // Header
                         headerView
                         
@@ -99,6 +102,11 @@ struct DashboardView: View {
                     // Clears the tab bar and, when shown, the mini player
                     // (measured by ContentView; was a fixed 100 pt).
                     .padding(.bottom, bottomChromeInset)
+                }
+                .onGeometryChange(for: Bool.self) { proxy in
+                    proxy.size.height < 700
+                } action: { newValue in
+                    isShortScreen = newValue
                 }
                 
                 // Full-screen discovery loading overlay

@@ -95,4 +95,26 @@ struct PolishRestyleTests {
             #expect(miniBottom >= HJBottomChrome.tabBarTop + HJBottomChrome.miniPlayerGap)
         }
     }
+
+    // MARK: - Round 4: window metrics feed the same math
+
+    @Test func notchedAndSEPlacementFromWindowMetrics() {
+        // iPhone 17: 874 pt window, 34 pt home-indicator inset.
+        let notched = HJWindowMetrics.Values(height: 874, safeAreaBottom: 34)
+        let notchedPadding = HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: notched.safeAreaBottom)
+        #expect(notchedPadding == 92)
+        // Mini top = window - inset - padding - 56 = 692; Player/Home reserve to the WINDOW bottom.
+        let notchedTop = notched.height - notched.safeAreaBottom - notchedPadding - 56
+        #expect(notchedTop == 692)
+        #expect(HJBottomChrome.inset(screenBottom: notched.height, miniPlayerTop: notchedTop, tabBarInset: 100) == 198)
+
+        // iPhone SE: 667 pt window, no inset.
+        let se = HJWindowMetrics.Values(height: 667, safeAreaBottom: 0)
+        let sePadding = HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: se.safeAreaBottom)
+        #expect(sePadding == 104)
+        let seTop = se.height - se.safeAreaBottom - sePadding - 56
+        #expect(seTop == 507)
+        // Home/Player reserve the full chrome (160 + 16 gap) so tiles and Open in Spotify clear it.
+        #expect(HJBottomChrome.inset(screenBottom: se.height, miniPlayerTop: seTop, tabBarInset: 100) == 176)
+    }
 }

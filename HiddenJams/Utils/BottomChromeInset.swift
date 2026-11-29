@@ -10,6 +10,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 private struct HJBottomChromeInsetKey: EnvironmentKey {
     /// Tab bar only (no mini player): the previous fixed padding.
@@ -49,5 +50,27 @@ enum HJBottomChrome {
     static func inset(screenBottom: CGFloat, miniPlayerTop: CGFloat?, tabBarInset: CGFloat) -> CGFloat {
         guard let miniPlayerTop, screenBottom > miniPlayerTop else { return tabBarInset }
         return max(tabBarInset, screenBottom - miniPlayerTop + gap)
+    }
+}
+
+/// The window's real height and bottom safe-area inset. SwiftUI's own
+/// geometry can't be used for this: a view inside the safe area reports a
+/// frame that stops at the safe-area edge (840 pt on a 874 pt iPhone 17),
+/// which made the screen bottom and the safe-area edge read the same and
+/// hid the home-indicator inset.
+enum HJWindowMetrics {
+    struct Values: Equatable {
+        /// Window height in points (same coordinate space as `.global`).
+        var height: CGFloat
+        /// Bottom safe-area inset: 34 pt with a home indicator, 0 on SE.
+        var safeAreaBottom: CGFloat
+    }
+
+    static func current() -> Values? {
+        let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+        guard let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first else { return nil }
+        return Values(height: window.bounds.height, safeAreaBottom: window.safeAreaInsets.bottom)
     }
 }

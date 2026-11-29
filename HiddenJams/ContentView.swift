@@ -18,8 +18,9 @@ struct ContentView: View {
     @Namespace private var playerZoom
     /// Measured floating chrome (see BottomChromeInset.swift).
     @State private var miniPlayerTop: CGFloat?
-    @State private var screenBottom: CGFloat = 0
-    @State private var safeAreaBottomEdge: CGFloat = 0
+    /// Only a re-render trigger (rotation / window resize); the numbers come
+    /// from the window itself (see HJWindowMetrics).
+    @State private var containerSize: CGSize = .zero
     /// Set ONLY by the taste profile's final "Start digging" (onboarding
     /// v5). Existing installs already have it: earlier builds set it on
     /// every launch with a connected source.
@@ -32,12 +33,13 @@ struct ContentView: View {
 
     /// Mini player offset above the bottom safe area: 92 pt, or more on
     /// phones with no home indicator so it clears the tab bar (see
-    /// HJBottomChrome). Stays 92 until both edges have been measured.
+    /// HJBottomChrome). Uses the window's real bottom safe-area inset (34 pt
+    /// on notched phones, 0 on SE); stays 92 until a window exists.
     private var miniPlayerBottomPadding: CGFloat {
-        guard screenBottom > 0, safeAreaBottomEdge > 0 else {
+        guard let window = HJWindowMetrics.current() else {
             return HJBottomChrome.miniPlayerBaseOffset
         }
-        return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: max(screenBottom - safeAreaBottomEdge, 0))
+        return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: window.safeAreaBottom)
     }
 
     var body: some View {
@@ -51,7 +53,7 @@ struct ContentView: View {
                     .environmentObject(audioManager)
                     .environment(\.hjBottomChromeInset,
                                  HJBottomChrome.inset(
-                                    screenBottom: screenBottom,
+                                    screenBottom: HJWindowMetrics.current()?.height ?? 0,
                                     miniPlayerTop: Self.showsMiniPlayer(on: selectedTab) && audioManager.currentTrack != nil
                                         ? miniPlayerTop : nil,
                                     tabBarInset: 100))
@@ -94,23 +96,14 @@ struct ContentView: View {
         }
         .animation(.easeInOut, value: sourceManager.hasConnectedSource)
         .animation(.easeInOut, value: onboardingCompleted)
-        // Bottom safe-area edge (home indicator), to place the mini player.
+        // Re-render when the container resizes (rotation), so the window
+        // metrics above are read again.
         .background(
             Color.clear
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.frame(in: .global).maxY
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
                 } action: { newValue in
-                    safeAreaBottomEdge = newValue
-                }
-        )
-        // Measure the real screen bottom (safe area included).
-        .background(
-            Color.clear
-                .ignoresSafeArea()
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.frame(in: .global).maxY
-                } action: { newValue in
-                    screenBottom = newValue
+                    containerSize = newValue
                 }
         )
         // Now Playing zooms out of the mini player's artwork (iOS zoom
