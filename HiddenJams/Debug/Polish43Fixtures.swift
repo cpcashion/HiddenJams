@@ -145,29 +145,12 @@ private struct P43Shell<Content: View>: View {
     /// Round-1 behaviour: the fixed 100 pt bottom padding (no measured inset).
     var oldInset = false
     @ViewBuilder var content: Content
-    // Same measuring as ContentView (BottomChromeInset.swift).
+    // Same as ContentView (round 4): window metrics, SwiftUI geometry only as a re-render trigger.
     @State private var miniPlayerTop: CGFloat?
-    @State private var screenBottom: CGFloat = 0
-    @State private var safeAreaBottomEdge: CGFloat = 0
-    static func logChrome(_ what: String, _ v: CGFloat) {
-        let w = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first(where: { $0.isKeyWindow })
-        print("HJSNAP-INFO chrome \(what)=\(v) uikitSafeBottom=\(w?.safeAreaInsets.bottom ?? -1) windowH=\(w?.bounds.height ?? -1)")
-    }
-    /// Same as ContentView.miniPlayerBottomPadding (round 3: 104 pt on the SE).
+    @State private var containerSize: CGSize = .zero
     private var miniPlayerBottomPadding: CGFloat {
-        guard screenBottom > 0, safeAreaBottomEdge > 0 else { return HJBottomChrome.miniPlayerBaseOffset }
-        // Capture shell: use the window's real bottom safe area (the ContentView-style
-        // geometry measurement is logged for comparison, see logChrome).
-        let w = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first(where: { $0.isKeyWindow })
-        let safe = w?.safeAreaInsets.bottom ?? max(screenBottom - safeAreaBottomEdge, 0)
-        return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: safe)
-    }
-    /// HJ_UIKIT_BOTTOM=1: use the window's real height instead of the geometry measurement (diagnostic).
-    private var effectiveScreenBottom: CGFloat {
-        guard ProcessInfo.processInfo.environment["HJ_UIKIT_BOTTOM"] == "1",
-              let w = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap({ $0.windows }).first(where: { $0.isKeyWindow })
-        else { return screenBottom }
-        return w.bounds.height
+        guard let window = HJWindowMetrics.current() else { return HJBottomChrome.miniPlayerBaseOffset }
+        return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: window.safeAreaBottom)
     }
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -180,7 +163,7 @@ private struct P43Shell<Content: View>: View {
             }
             .ignoresSafeArea()
             .environment(\.hjBottomChromeInset,
-                         oldInset ? 100 : HJBottomChrome.inset(screenBottom: effectiveScreenBottom,
+                         HJBottomChrome.inset(screenBottom: HJWindowMetrics.current()?.height ?? 0,
                                               miniPlayerTop: mini ? miniPlayerTop : nil,
                                               tabBarInset: 100))
             if mini {
@@ -193,15 +176,9 @@ private struct P43Shell<Content: View>: View {
         }
         .background(
             Color.clear
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.frame(in: .global).maxY
-                } action: { safeAreaBottomEdge = $0; P43Shell<Content>.logChrome("safeEdge", $0) }
-        )
-        .background(
-            Color.clear.ignoresSafeArea()
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.frame(in: .global).maxY
-                } action: { screenBottom = $0; P43Shell<Content>.logChrome("screenBottom", $0) }
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { containerSize = $0 }
         )
     }
 }
