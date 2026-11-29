@@ -21,6 +21,7 @@ struct MiniPlayerView: View {
     var zoomNamespace: Namespace.ID? = nil
     /// Observed so the glass tint follows a theme change while visible.
     @ObservedObject private var themeManager = ThemeManager.shared
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Shared id for the zoom transition source (artwork).
     static let zoomSourceID = "miniPlayerArtwork"
@@ -45,11 +46,16 @@ struct MiniPlayerView: View {
                             Text(track.track.name)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundColor(Theme.Colors.textPrimary)
-                                .lineLimit(1)
-                            Text(track.track.artistNames)
-                                .font(.footnote)
-                                .foregroundColor(Theme.Colors.textSecondary)
-                                .lineLimit(1)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                            // Like Apple's mini players, the artist line drops
+                            // out at accessibility sizes (it stays in the
+                            // VoiceOver label and on Now Playing).
+                            if !dynamicTypeSize.isAccessibilitySize {
+                                Text(track.track.artistNames)
+                                    .font(.footnote)
+                                    .foregroundColor(Theme.Colors.textSecondary)
+                                    .lineLimit(1)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -86,7 +92,9 @@ struct MiniPlayerView: View {
             }
             .padding(.leading, 10)
             .padding(.trailing, 6)
-            .frame(height: 56)
+            // 56 pt at normal sizes; grows with the text at accessibility sizes.
+            .frame(minHeight: 56)
+            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? HJSpace.s8 : 0)
             // Progress timeline — 2 pt line inside the capsule
             .overlay(alignment: .bottom) {
                 GeometryReader { geo in

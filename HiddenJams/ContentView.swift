@@ -19,6 +19,7 @@ struct ContentView: View {
     /// Measured floating chrome (see BottomChromeInset.swift).
     @State private var miniPlayerTop: CGFloat?
     @State private var screenBottom: CGFloat = 0
+    @State private var safeAreaBottomEdge: CGFloat = 0
     /// Set ONLY by the taste profile's final "Start digging" (onboarding
     /// v5). Existing installs already have it: earlier builds set it on
     /// every launch with a connected source.
@@ -27,6 +28,16 @@ struct ContentView: View {
     /// The mini player shows on every tab except Profile.
     static func showsMiniPlayer(on tab: MainTabView.Tab) -> Bool {
         tab != .profile
+    }
+
+    /// Mini player offset above the bottom safe area: 92 pt, or more on
+    /// phones with no home indicator so it clears the tab bar (see
+    /// HJBottomChrome). Stays 92 until both edges have been measured.
+    private var miniPlayerBottomPadding: CGFloat {
+        guard screenBottom > 0, safeAreaBottomEdge > 0 else {
+            return HJBottomChrome.miniPlayerBaseOffset
+        }
+        return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: max(screenBottom - safeAreaBottomEdge, 0))
     }
 
     var body: some View {
@@ -63,7 +74,7 @@ struct ContentView: View {
                             miniPlayerTop = newValue
                         }
                         .zIndex(2)
-                        .padding(.bottom, 92)
+                        .padding(.bottom, miniPlayerBottomPadding)
                         .animation(.easeInOut, value: audioManager.currentTrack?.id)
                 }
             } else if sourceManager.hasConnectedSource {
@@ -83,6 +94,15 @@ struct ContentView: View {
         }
         .animation(.easeInOut, value: sourceManager.hasConnectedSource)
         .animation(.easeInOut, value: onboardingCompleted)
+        // Bottom safe-area edge (home indicator), to place the mini player.
+        .background(
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.frame(in: .global).maxY
+                } action: { newValue in
+                    safeAreaBottomEdge = newValue
+                }
+        )
         // Measure the real screen bottom (safe area included).
         .background(
             Color.clear

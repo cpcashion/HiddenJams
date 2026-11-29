@@ -31,6 +31,8 @@ struct PlaylistPlayerView: View {
     /// title block sliding behind the mini player. Seeded with typical values.
     @State private var titleBlockHeight: CGFloat = 122
     @State private var controlsHeight: CGFloat = 0
+    @State private var headerHeight: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     let recommendations: [RecommendedTrack]
     let onSave: (RecommendedTrack) -> Void
@@ -98,6 +100,13 @@ struct PlaylistPlayerView: View {
                 VStack(spacing: 0) {
                     // Header
                     header(compact: compact)
+                        // Measured (the meta line stacks at accessibility
+                        // sizes, so the header can grow past 44 pt).
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { newValue in
+                            headerHeight = newValue
+                        }
                     
                     // Card Stack: artwork sits right under the header,
                     // title block centered under it (Chris, Nov 28: "info
@@ -105,7 +114,7 @@ struct PlaylistPlayerView: View {
                     if let track = currentTrack {
                         cardStack(track, side: side, compact: compact)
                             .padding(.top, HJSpace.s16)
-                        Spacer(minLength: 0)
+                        Spacer(minLength: controlsGap)
                     } else {
                         Spacer()
                         emptyState
@@ -279,10 +288,25 @@ struct PlaylistPlayerView: View {
                 // subscribers (and shown again if Simulate free tier).
                 // Deck source: swipe-right saves go to this service's
                 // "HJ - {Genre}" playlist (build 57: source-service-only saves).
-                Text(headerMetaLine)
-                    .hjEyebrow(secondaryTextColor)
-                    .monospacedDigit()
-                    .lineLimit(1)
+                // At accessibility text sizes the line can't fit beside the
+                // buttons, so counter and source stack (never truncate the
+                // source away); normal sizes keep the single mono line.
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: 0) {
+                        ForEach(headerMetaParts, id: \.self) { part in
+                            Text(part)
+                                .hjEyebrow(secondaryTextColor)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                    }
+                } else {
+                    Text(headerMetaLine)
+                        .hjEyebrow(secondaryTextColor)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
             }
             
             Spacer()
@@ -292,6 +316,11 @@ struct PlaylistPlayerView: View {
         }
         .padding(.horizontal, HJSpace.margin)
         .padding(.top, compact ? 24 : 60)
+    }
+
+    /// The meta line split at its separator, for the stacked layout.
+    private var headerMetaParts: [String] {
+        headerMetaLine.components(separatedBy: " · ")
     }
 
     /// "TRACK 3 OF 50 · SPOTIFY" (free) or "SPOTIFY" (unlimited).
@@ -317,11 +346,20 @@ struct PlaylistPlayerView: View {
     private func artSide(for size: CGSize, chromeInset: CGFloat) -> CGFloat {
         let column = max(size.width - 2 * HJSpace.margin, 0)
         let compact = size.height < 700
-        let headerBottom: CGFloat = (compact ? 24 : 60) + 44 + HJSpace.s16
+        // Header height is measured; the constant is only the first-frame seed.
+        let measuredHeader = headerHeight > 0 ? headerHeight : (compact ? 24 : 60) + 44
+        let headerBottom: CGFloat = measuredHeader + HJSpace.s16
         // Title block and controls are measured, not assumed.
-        let fit = size.height - headerBottom - titleBlockHeight - controlsHeight - chromeInset
+        let fit = size.height - headerBottom - titleBlockHeight - controlsHeight - controlsGap - chromeInset
         // Floor keeps a usable hero at extreme text sizes.
         return max(120, min(column, fit))
+    }
+
+    /// Minimum space between the rarity pill and the "Open in Spotify"
+    /// button. Applied at accessibility sizes, where the extra text height
+    /// squeezes the art until the pill touches the button.
+    private var controlsGap: CGFloat {
+        controlsHeight > 0 && dynamicTypeSize.isAccessibilitySize ? HJSpace.s16 : 0
     }
 
     /// Clearance under the player: the measured tab bar + mini player,

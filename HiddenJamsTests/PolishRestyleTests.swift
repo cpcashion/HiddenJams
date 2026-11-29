@@ -81,4 +81,18 @@ struct PolishRestyleTests {
         #expect(HJRadius.art == HJRadius.approvedArt || HJRadius.art == HJRadius.spotifyArt)
         #expect(HJRadius.thumb == HJRadius.approvedThumb || HJRadius.thumb == HJRadius.spotifyThumb)
     }
+
+    // MARK: - Mini player vs tab bar
+
+    @Test func miniPlayerClearsTheTabBarOnPhonesWithAndWithoutHomeIndicator() {
+        // SE (no bottom safe area): raised from 92 to 104 so it clears the tab bar.
+        #expect(HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: 0) == 104)
+        // Notched phones (34 pt) keep the existing 92 pt placement.
+        #expect(HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: 34) == 92)
+        // In both cases the capsule's bottom edge is at least 8 pt above the tab bar's top.
+        for safe in [0.0, 20.0, 34.0] {
+            let miniBottom = HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: CGFloat(safe)) + CGFloat(safe)
+            #expect(miniBottom >= HJBottomChrome.tabBarTop + HJBottomChrome.miniPlayerGap)
+        }
+    }
 }
