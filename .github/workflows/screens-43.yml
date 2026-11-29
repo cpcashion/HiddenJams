@@ -68,27 +68,26 @@ jobs:
       - name: Shoot
         run: |
           for udid in $(cat udids.txt); do
-            for variant in r3main r3extra r3sp; do
+            for variant in r3gsp r3gdef r3home; do
               rm -rf HiddenJamsTests/.hjsnap-progress
               xcrun simctl boot "$udid" || true
               unset TEST_RUNNER_HJ_CORNER_SPOTIFY TEST_RUNNER_HJ_FILE_SUFFIX
-              export TEST_RUNNER_HJ_VARIANT=$variant
-              if [ "$variant" = r3sp ]; then
-                export TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1
-              elif [ "$variant" = r3extra ]; then
-                export TEST_RUNNER_HJ_FILE_SUFFIX=-x
-              fi
+              case "$variant" in
+                r3gsp) export TEST_RUNNER_HJ_VARIANT=r3g TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1 ;;
+                r3gdef) export TEST_RUNNER_HJ_VARIANT=r3g TEST_RUNNER_HJ_FILE_SUFFIX=-d ;;
+                r3home) export TEST_RUNNER_HJ_VARIANT=r3home TEST_RUNNER_HJ_FILE_SUFFIX=-h ;;
+              esac
               xcodebuild test-without-building -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
                 -destination "id=$udid" -derivedDataPath dd \
                 -only-testing:HiddenJamsTests/OnboardingParitySnapshotTests CODE_SIGNING_ALLOWED=NO \
                 > shoot.log 2>&1 || true
-              grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" shoot.log | head -20 || true
+              grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" shoot.log | head -30 || true
             done
             xcrun simctl shutdown "$udid" || true
           done
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-r3
+          name: screens-43-r3b
           path: screens-out
           if-no-files-found: warn

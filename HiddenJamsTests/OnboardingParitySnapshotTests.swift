@@ -273,6 +273,8 @@ final class OnboardingParitySnapshotTests: XCTestCase {
         if v == "r3main" { return ["p43:gems-warm1", "p43:gems-warm2", "p43:gems-slow", "p43:player", "p43:home", "p43:nowplaying", "p43:genres", "p43:profile"] }
         if v == "r3extra" { return ["p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview", "p43:home-ax"] }
         if v == "r3sp" { return ["p43:gems-warm1", "p43:gems-warm2", "p43:gems-slow", "p43:player", "p43:home"] }
+        if v == "r3g" { return ["p43:gems-warm1", "p43:gems-slow"] }
+        if v == "r3home" { return ["p43:home-bottom"] }
         if v == "gemsslow" { return ["p43:gems-slow"] }
         if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "extra" {
             return ["p43:home-bottom", "p43:home-bottom-old"]
@@ -310,6 +312,15 @@ final class OnboardingParitySnapshotTests: XCTestCase {
         if let pvc = window?.rootViewController?.presentedViewController {
             let sheet = pvc.sheetPresentationController
             step("presented \(type(of: pvc)) frame=\(pvc.view.frame) detent=\(sheet?.selectedDetentIdentifier?.rawValue ?? "nil") grabber=\(sheet?.prefersGrabberVisible ?? false)")
+        }
+        if shot.scrollBottom, let root = window?.rootViewController?.view {
+            var all: [String] = []
+            func walkAll(_ x: UIView) {
+                if let sv = x as? UIScrollView { all.append("content=\(sv.contentSize) bounds=\(sv.bounds.size) inset=\(sv.adjustedContentInset)") }
+                x.subviews.forEach(walkAll)
+            }
+            walkAll(root)
+            print("HJSNAP-INFO scrollviews \(all)")
         }
         if shot.scrollBottom, let root = window?.rootViewController?.view, let sv = Self.mainScrollView(in: root) {
             let maxY = max(-sv.adjustedContentInset.top,
