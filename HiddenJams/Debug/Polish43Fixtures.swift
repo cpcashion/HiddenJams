@@ -156,7 +156,11 @@ private struct P43Shell<Content: View>: View {
     /// Same as ContentView.miniPlayerBottomPadding (round 3: 104 pt on the SE).
     private var miniPlayerBottomPadding: CGFloat {
         guard screenBottom > 0, safeAreaBottomEdge > 0 else { return HJBottomChrome.miniPlayerBaseOffset }
-        return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: max(screenBottom - safeAreaBottomEdge, 0))
+        // Capture shell: use the window's real bottom safe area (the ContentView-style
+        // geometry measurement is logged for comparison, see logChrome).
+        let w = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first(where: { $0.isKeyWindow })
+        let safe = w?.safeAreaInsets.bottom ?? max(screenBottom - safeAreaBottomEdge, 0)
+        return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: safe)
     }
     var body: some View {
         ZStack(alignment: .bottom) {

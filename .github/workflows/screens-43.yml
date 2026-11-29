@@ -67,15 +67,21 @@ jobs:
           tail -5 build.log
       - name: Shoot
         run: |
+          n=0
           for udid in $(cat udids.txt); do
-            for variant in r3gsp r3gdef r3home; do
+            n=$((n+1))
+            if [ $n -eq 1 ]; then variants="r3gsp r3gdef r3main r3extra r3home r3sp"; else variants="r3gsp r3gdef r3home r3sp"; fi
+            for variant in $variants; do
               rm -rf HiddenJamsTests/.hjsnap-progress
               xcrun simctl boot "$udid" || true
               unset TEST_RUNNER_HJ_CORNER_SPOTIFY TEST_RUNNER_HJ_FILE_SUFFIX
               case "$variant" in
                 r3gsp) export TEST_RUNNER_HJ_VARIANT=r3g TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1 ;;
                 r3gdef) export TEST_RUNNER_HJ_VARIANT=r3g TEST_RUNNER_HJ_FILE_SUFFIX=-d ;;
+                r3main) export TEST_RUNNER_HJ_VARIANT=r3main ;;
+                r3extra) export TEST_RUNNER_HJ_VARIANT=r3extra TEST_RUNNER_HJ_FILE_SUFFIX=-x ;;
                 r3home) export TEST_RUNNER_HJ_VARIANT=r3home TEST_RUNNER_HJ_FILE_SUFFIX=-h ;;
+                r3sp) export TEST_RUNNER_HJ_VARIANT=r3spmini TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1 ;;
               esac
               xcodebuild test-without-building -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
                 -destination "id=$udid" -derivedDataPath dd \
@@ -88,6 +94,6 @@ jobs:
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-r3b
+          name: screens-43-r3c
           path: screens-out
           if-no-files-found: warn
