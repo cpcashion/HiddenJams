@@ -68,13 +68,14 @@ jobs:
       - name: Shoot
         run: |
           for udid in $(cat udids.txt); do
-            for variant in r4a r4b r4c r4home; do
+            for variant in r4dbg; do
               rm -rf HiddenJamsTests/.hjsnap-progress
               xcrun simctl shutdown "$udid" || true
               xcrun simctl erase "$udid" || true
               xcrun simctl boot "$udid" || true
               unset TEST_RUNNER_HJ_CORNER_SPOTIFY TEST_RUNNER_HJ_FILE_SUFFIX
               case "$variant" in
+                r4dbg) export TEST_RUNNER_HJ_VARIANT=r4dbg TEST_RUNNER_HJ_FILE_SUFFIX=-dbg ;;
                 r4a) export TEST_RUNNER_HJ_VARIANT=r4a ;;
                 r4b) export TEST_RUNNER_HJ_VARIANT=r4b TEST_RUNNER_HJ_FILE_SUFFIX=-x ;;
                 r4c) export TEST_RUNNER_HJ_VARIANT=r4c TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1 ;;
@@ -84,13 +85,13 @@ jobs:
                 -destination "id=$udid" -derivedDataPath dd \
                 -only-testing:HiddenJamsTests/OnboardingParitySnapshotTests CODE_SIGNING_ALLOWED=NO \
                 > shoot.log 2>&1 || true
-              grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" shoot.log | head -30 || true
+              grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" shoot.log | grep -E 'HJSNAP-INFO shell' shoot.log | head -40; true # || true
             done
             xcrun simctl shutdown "$udid" || true
           done
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-r4
+          name: screens-43-r4dbg
           path: screens-out
           if-no-files-found: warn
