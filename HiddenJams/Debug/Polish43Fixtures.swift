@@ -145,15 +145,16 @@ private struct P43Shell<Content: View>: View {
     /// Round-1 behaviour: the fixed 100 pt bottom padding (no measured inset).
     var oldInset = false
     @ViewBuilder var content: Content
-    // Same as ContentView (round 5): reserve from the window on first paint, measured top refines it.
+    // Same as ContentView (round 6): reserve from the window + Dynamic Type on first paint, measured top refines it.
     @State private var miniPlayerTop: CGFloat?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var containerSize: CGSize = .zero
     private var miniPlayerBottomPadding: CGFloat {
         guard let window = HJWindowMetrics.current() else { return HJBottomChrome.miniPlayerBaseOffset }
         return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: window.safeAreaBottom)
     }
     private var bottomChromeReserve: CGFloat {
-        HJBottomChrome.reserve(window: HJWindowMetrics.current(), miniPlayerVisible: mini, measuredMiniPlayerTop: miniPlayerTop)
+        HJBottomChrome.reserve(window: HJWindowMetrics.current(), miniPlayerVisible: mini, measuredMiniPlayerTop: miniPlayerTop, dynamicTypeSize: dynamicTypeSize)
     }
     var body: some View {
         let _ = print("HJSNAP-INFO shell size=\(containerSize) tab=\(tab) mini=\(mini) miniTop=\(String(describing: miniPlayerTop)) win=\(String(describing: HJWindowMetrics.current())) inset=\(bottomChromeReserve) pad=\(miniPlayerBottomPadding)")
