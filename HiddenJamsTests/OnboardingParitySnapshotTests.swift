@@ -195,6 +195,9 @@ final class OnboardingParitySnapshotTests: XCTestCase {
             Shot(name: "p43:home-bottom", settled: 5.0, file: "home-b.jpg", scrollBottom: true),
             Shot(name: "p43:home-bottom-old", settled: 5.0, file: "home-bo.jpg", scrollBottom: true),
             Shot(name: "p43:gems-slow", settled: 12.0, file: "gems-slow.jpg"),
+            Shot(name: "p43:gems-warm1", settled: 8.0, file: "gems-w1.jpg"),
+            Shot(name: "p43:gems-warm2", settled: 8.0, file: "gems-w2.jpg"),
+            Shot(name: "p43:home-ax", settled: 6.0, file: "home-ax.jpg"),
             Shot(name: "p43:player-nopreview", settled: 6.0, file: "player-nopreview.jpg"),
             Shot(name: "p43:player-ax", settled: 6.0, file: "player-ax.jpg"),
             Shot(name: "p43:player-ax-nopreview", settled: 6.0, file: "player-ax-nopreview.jpg"),
@@ -265,7 +268,12 @@ final class OnboardingParitySnapshotTests: XCTestCase {
         if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "spotify" {
             return ["p43:player", "p43:home", "p43:gems", "p43:profile"]
         }
-        if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "gemsslow" { return ["p43:gems-slow"] }
+        let v = ProcessInfo.processInfo.environment["HJ_VARIANT"]
+        // Round 3 passes: gems first (warm-up loads), then the rest.
+        if v == "r3main" { return ["p43:gems-warm1", "p43:gems-warm2", "p43:gems-slow", "p43:player", "p43:home", "p43:nowplaying", "p43:genres", "p43:profile"] }
+        if v == "r3extra" { return ["p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview", "p43:home-ax"] }
+        if v == "r3sp" { return ["p43:gems-warm1", "p43:gems-warm2", "p43:gems-slow", "p43:player", "p43:home"] }
+        if v == "gemsslow" { return ["p43:gems-slow"] }
         if ProcessInfo.processInfo.environment["HJ_VARIANT"] == "extra" {
             return ["p43:home-bottom", "p43:home-bottom-old"]
         }

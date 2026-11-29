@@ -58,14 +58,15 @@ jobs:
       - name: Shoot
         run: |
           for udid in $(cat udids.txt); do
-            for variant in extra gemsslow; do
+            for variant in r3main r3extra r3sp; do
               rm -rf HiddenJamsTests/.hjsnap-progress
               xcrun simctl boot "$udid" || true
-              if [ "$variant" = gemsslow ]; then
-                export TEST_RUNNER_HJ_VARIANT=gemsslow TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1
-              else
-                export TEST_RUNNER_HJ_VARIANT=extra TEST_RUNNER_HJ_FILE_SUFFIX=-x
-                unset TEST_RUNNER_HJ_CORNER_SPOTIFY
+              unset TEST_RUNNER_HJ_CORNER_SPOTIFY TEST_RUNNER_HJ_FILE_SUFFIX
+              export TEST_RUNNER_HJ_VARIANT=$variant
+              if [ "$variant" = r3sp ]; then
+                export TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1
+              elif [ "$variant" = r3extra ]; then
+                export TEST_RUNNER_HJ_FILE_SUFFIX=-x
               fi
               xcodebuild test-without-building -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
                 -destination "id=$udid" -derivedDataPath dd \
@@ -78,6 +79,6 @@ jobs:
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-extra2
+          name: screens-43-r3
           path: screens-out
           if-no-files-found: warn

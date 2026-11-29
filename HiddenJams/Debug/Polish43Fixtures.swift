@@ -105,10 +105,10 @@ enum Polish43Fixtures {
             case "p43:player", "p43:player-nopreview", "p43:player-ax", "p43:player-ax-nopreview": P43Shell(tab: .player, mini: true) {
                 PlaylistPlayerView(recommendations: deck, onSave: { _ in })
             }
-            case "p43:gems-slow": P43Shell(tab: .profile, mini: false) {
+            case "p43:gems-slow", "p43:gems-warm1", "p43:gems-warm2": P43Shell(tab: .profile, mini: false) {
                 P43Pushed { SavedGemsListView() }
             }
-            case "p43:home", "p43:home-bottom", "p43:home-bottom-old": P43Shell(tab: .home, mini: true, oldInset: name.hasSuffix("-old")) {
+            case "p43:home", "p43:home-ax", "p43:home-bottom", "p43:home-bottom-old": P43Shell(tab: .home, mini: true, oldInset: name.hasSuffix("-old")) {
                 DashboardView(discoveryEngine: e.engine)
             }
             case "p43:nowplaying": ExpandedPlayerView()
@@ -148,6 +148,12 @@ private struct P43Shell<Content: View>: View {
     // Same measuring as ContentView (BottomChromeInset.swift).
     @State private var miniPlayerTop: CGFloat?
     @State private var screenBottom: CGFloat = 0
+    @State private var safeAreaBottomEdge: CGFloat = 0
+    /// Same as ContentView.miniPlayerBottomPadding (round 3: 104 pt on the SE).
+    private var miniPlayerBottomPadding: CGFloat {
+        guard screenBottom > 0, safeAreaBottomEdge > 0 else { return HJBottomChrome.miniPlayerBaseOffset }
+        return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: max(screenBottom - safeAreaBottomEdge, 0))
+    }
     var body: some View {
         ZStack(alignment: .bottom) {
             Theme.Colors.backgroundGradient.ignoresSafeArea()
@@ -167,9 +173,15 @@ private struct P43Shell<Content: View>: View {
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.frame(in: .global).minY
                     } action: { miniPlayerTop = $0 }
-                    .padding(.bottom, 92)
+                    .padding(.bottom, miniPlayerBottomPadding)
             }
         }
+        .background(
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.frame(in: .global).maxY
+                } action: { safeAreaBottomEdge = $0 }
+        )
         .background(
             Color.clear.ignoresSafeArea()
                 .onGeometryChange(for: CGFloat.self) { proxy in
