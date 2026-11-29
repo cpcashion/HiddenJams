@@ -171,7 +171,7 @@ private struct P43Shell<Content: View>: View {
                 MiniPlayerView(onTapTrack: {})
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.frame(in: .global).minY
-                    } action: { print("HJSNAP-INFO shell action minY=\($0)"); miniPlayerTop = $0 }
+                    } action: { let v = $0; print("HJSNAP-INFO shell action minY=\(v)"); DispatchQueue.main.async { miniPlayerTop = v } }
                     .padding(.bottom, miniPlayerBottomPadding)
             }
         }
