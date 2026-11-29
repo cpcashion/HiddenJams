@@ -67,31 +67,42 @@ jobs:
           tail -5 build.log
       - name: Shoot
         run: |
+          mkdir -p screens-out/logs
           for udid in $(cat udids.txt); do
-            for variant in r4dbg; do
+            # Gems covers only load on the first pass after a fresh boot, so each gems
+            # pass gets a fresh simulator; the other passes reuse the booted one.
+            for variant in g1 g2 m x sp h seed; do
               rm -rf HiddenJamsTests/.hjsnap-progress
-              xcrun simctl shutdown "$udid" || true
-              xcrun simctl erase "$udid" || true
-              xcrun simctl boot "$udid" || true
-              unset TEST_RUNNER_HJ_CORNER_SPOTIFY TEST_RUNNER_HJ_FILE_SUFFIX
               case "$variant" in
-                r4dbg) export TEST_RUNNER_HJ_VARIANT=r4dbg TEST_RUNNER_HJ_FILE_SUFFIX=-dbg ;;
-                r4a) export TEST_RUNNER_HJ_VARIANT=r4a ;;
-                r4b) export TEST_RUNNER_HJ_VARIANT=r4b TEST_RUNNER_HJ_FILE_SUFFIX=-x ;;
-                r4c) export TEST_RUNNER_HJ_VARIANT=r4c TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1 ;;
-                r4home) export TEST_RUNNER_HJ_VARIANT=r3home TEST_RUNNER_HJ_FILE_SUFFIX=-h ;;
+                g1|g2)
+                  xcrun simctl shutdown "$udid" || true
+                  xcrun simctl erase "$udid" || true
+                  xcrun simctl boot "$udid" || true ;;
+                *) xcrun simctl boot "$udid" 2>/dev/null || true ;;
+              esac
+              unset TEST_RUNNER_HJ_CORNER_SPOTIFY TEST_RUNNER_HJ_FILE_SUFFIX TEST_RUNNER_HJ_SEED
+              case "$variant" in
+                g1) export TEST_RUNNER_HJ_VARIANT=r4g ;;
+                g2) export TEST_RUNNER_HJ_VARIANT=r4g TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1 ;;
+                m) export TEST_RUNNER_HJ_VARIANT=r4m ;;
+                x) export TEST_RUNNER_HJ_VARIANT=r4b TEST_RUNNER_HJ_FILE_SUFFIX=-x ;;
+                sp) export TEST_RUNNER_HJ_VARIANT=r4spm TEST_RUNNER_HJ_FILE_SUFFIX=-sp TEST_RUNNER_HJ_CORNER_SPOTIFY=1 ;;
+                h) export TEST_RUNNER_HJ_VARIANT=r3home TEST_RUNNER_HJ_FILE_SUFFIX=-h ;;
+                seed) export TEST_RUNNER_HJ_VARIANT=r4seed TEST_RUNNER_HJ_FILE_SUFFIX=-seed TEST_RUNNER_HJ_SEED=1 ;;
               esac
               xcodebuild test-without-building -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
                 -destination "id=$udid" -derivedDataPath dd \
                 -only-testing:HiddenJamsTests/OnboardingParitySnapshotTests CODE_SIGNING_ALLOWED=NO \
                 > shoot.log 2>&1 || true
-              grep -E "HJSNAP-(PNG|DEVICE|DONE|INFO|STEP CRASH|STEP GAVE)|error|Executed" shoot.log | grep -E 'HJSNAP-INFO shell' shoot.log | awk '!s[$0]++' | head -40; true # || true
+              echo "== $udid $variant"
+              grep -E "HJSNAP-(PNG|DEVICE|DONE|STEP CRASH|STEP GAVE|STEP seed|INFO shell)|Executed" shoot.log | awk '!s[$0]++' | head -60 || true
+              grep -E "HJSNAP-" shoot.log > "screens-out/logs/${udid}-${variant}.log" || true
             done
             xcrun simctl shutdown "$udid" || true
           done
           find screens-out -type f | sort
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-43-r4dbg3
+          name: screens-43-r4e
           path: screens-out
           if-no-files-found: warn

@@ -98,6 +98,7 @@ enum Polish43Fixtures {
     @ViewBuilder
     static func screen(_ name: String) -> some View {
         let e = env
+        let _ = { P43Seed.key = name }()
         // "-nopreview": track without a preview, so "Open in Spotify" shows.
         let _ = { e.audio.hasPreview = !name.contains("nopreview") }()
         Group {
@@ -146,7 +147,9 @@ private struct P43Shell<Content: View>: View {
     var oldInset = false
     @ViewBuilder var content: Content
     // Same as ContentView (round 4): window metrics, SwiftUI geometry only as a re-render trigger.
-    @State private var miniPlayerTop: CGFloat?
+    // HJ_SEED=1: start from the mini player top measured on a previous show of the
+    // same screen (two-pass capture), in case state updates don't re-render here.
+    @State private var miniPlayerTop: CGFloat? = P43Seed.initial()
     @State private var containerSize: CGSize = .zero
     private var miniPlayerBottomPadding: CGFloat {
         guard let window = HJWindowMetrics.current() else { return HJBottomChrome.miniPlayerBaseOffset }
@@ -171,7 +174,7 @@ private struct P43Shell<Content: View>: View {
                 MiniPlayerView(onTapTrack: {})
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.frame(in: .global).minY
-                    } action: { let v = $0; print("HJSNAP-INFO shell action minY=\(v)"); DispatchQueue.main.async { miniPlayerTop = v } }
+                    } action: { let v = $0; print("HJSNAP-INFO shell action minY=\(v)"); P43Seed.store(v); miniPlayerTop = v }
                     .padding(.bottom, miniPlayerBottomPadding)
             }
         }
@@ -182,6 +185,15 @@ private struct P43Shell<Content: View>: View {
                 } action: { print("HJSNAP-INFO shell action size=\($0)"); containerSize = $0 }
         )
     }
+}
+
+/// Capture tooling: mini player top per screen, reused by HJ_SEED=1 passes.
+enum P43Seed {
+    static var key = ""
+    static var tops: [String: CGFloat] = [:]
+    static var enabled: Bool { ProcessInfo.processInfo.environment["HJ_SEED"] == "1" }
+    static func initial() -> CGFloat? { enabled ? tops[key] : nil }
+    static func store(_ v: CGFloat) { tops[key] = v }
 }
 
 /// A detail screen pushed on a NavigationStack (system back button), as
