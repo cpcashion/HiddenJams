@@ -46,6 +46,32 @@ enum HJBottomChrome {
         max(miniPlayerBaseOffset, tabBarTop + miniPlayerGap - safeAreaBottom)
     }
 
+    /// Mini player height at normal text sizes (it grows at accessibility
+    /// sizes; the measured top refines that).
+    static let miniPlayerHeight: CGFloat = 56
+
+    /// Deterministic top edge of the mini player from the window alone:
+    /// window height - bottom safe area - mini player offset - its height.
+    /// iPhone 17: 874 - 34 - 92 - 56 = 692. SE: 667 - 0 - 104 - 56 = 507.
+    static func expectedMiniPlayerTop(windowHeight: CGFloat, safeAreaBottom: CGFloat) -> CGFloat {
+        windowHeight - safeAreaBottom
+            - miniPlayerBottomPadding(safeAreaBottom: safeAreaBottom) - miniPlayerHeight
+    }
+
+    /// The reserve the Player and Home use under the floating chrome. Correct
+    /// on the very first paint: with no measurement yet it comes from the
+    /// window metrics (iPhone 17: 198, SE: 176); a measured mini player top
+    /// (e.g. taller at accessibility sizes) only refines it.
+    static func reserve(window: HJWindowMetrics.Values?,
+                        miniPlayerVisible: Bool,
+                        measuredMiniPlayerTop: CGFloat?,
+                        tabBarInset: CGFloat = 100) -> CGFloat {
+        guard miniPlayerVisible, let window else { return tabBarInset }
+        let top = measuredMiniPlayerTop
+            ?? expectedMiniPlayerTop(windowHeight: window.height, safeAreaBottom: window.safeAreaBottom)
+        return inset(screenBottom: window.height, miniPlayerTop: top, tabBarInset: tabBarInset)
+    }
+
     /// Inset for content that scrolls or lays out under the chrome.
     static func inset(screenBottom: CGFloat, miniPlayerTop: CGFloat?, tabBarInset: CGFloat) -> CGFloat {
         guard let miniPlayerTop, screenBottom > miniPlayerTop else { return tabBarInset }

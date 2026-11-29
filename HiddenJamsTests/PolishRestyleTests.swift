@@ -117,4 +117,27 @@ struct PolishRestyleTests {
         // Home/Player reserve the full chrome (160 + 16 gap) so tiles and Open in Spotify clear it.
         #expect(HJBottomChrome.inset(screenBottom: se.height, miniPlayerTop: seTop, tabBarInset: 100) == 176)
     }
+
+    // MARK: - Round 5: first-paint reserve (no measurement yet)
+
+    @Test func initialReserveIsComputedBeforeAnyMeasurement() {
+        let notched = HJWindowMetrics.Values(height: 874, safeAreaBottom: 34)
+        let se = HJWindowMetrics.Values(height: 667, safeAreaBottom: 0)
+        #expect(HJBottomChrome.expectedMiniPlayerTop(windowHeight: 874, safeAreaBottom: 34) == 692)
+        #expect(HJBottomChrome.expectedMiniPlayerTop(windowHeight: 667, safeAreaBottom: 0) == 507)
+        // measuredMiniPlayerTop is nil: the very first render already reserves the full chrome.
+        #expect(HJBottomChrome.reserve(window: notched, miniPlayerVisible: true, measuredMiniPlayerTop: nil) == 198)
+        #expect(HJBottomChrome.reserve(window: se, miniPlayerVisible: true, measuredMiniPlayerTop: nil) == 176)
+        // Measured values match the computed ones at normal size, so nothing jumps.
+        #expect(HJBottomChrome.reserve(window: notched, miniPlayerVisible: true, measuredMiniPlayerTop: 692) == 198)
+        #expect(HJBottomChrome.reserve(window: se, miniPlayerVisible: true, measuredMiniPlayerTop: 507) == 176)
+        // A taller mini player (accessibility sizes) refines the reserve upward.
+        #expect(HJBottomChrome.reserve(window: se, miniPlayerVisible: true, measuredMiniPlayerTop: 480) == 203)
+    }
+
+    @Test func reserveFallsBackToTabBarWhenNothingToClear() {
+        let notched = HJWindowMetrics.Values(height: 874, safeAreaBottom: 34)
+        #expect(HJBottomChrome.reserve(window: notched, miniPlayerVisible: false, measuredMiniPlayerTop: 692) == 100)
+        #expect(HJBottomChrome.reserve(window: nil, miniPlayerVisible: true, measuredMiniPlayerTop: nil) == 100)
+    }
 }

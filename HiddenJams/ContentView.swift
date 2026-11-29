@@ -42,6 +42,15 @@ struct ContentView: View {
         return HJBottomChrome.miniPlayerBottomPadding(safeAreaBottom: window.safeAreaBottom)
     }
 
+    /// Reserve under the floating chrome, right on first paint (computed from
+    /// the window metrics); the measured mini player top only refines it.
+    private var bottomChromeReserve: CGFloat {
+        HJBottomChrome.reserve(
+            window: HJWindowMetrics.current(),
+            miniPlayerVisible: Self.showsMiniPlayer(on: selectedTab) && audioManager.currentTrack != nil,
+            measuredMiniPlayerTop: miniPlayerTop)
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             // Background gradient
@@ -51,12 +60,7 @@ struct ContentView: View {
             if sourceManager.hasConnectedSource && onboardingCompleted {
                 MainTabView(selectedTab: $selectedTab)
                     .environmentObject(audioManager)
-                    .environment(\.hjBottomChromeInset,
-                                 HJBottomChrome.inset(
-                                    screenBottom: HJWindowMetrics.current()?.height ?? 0,
-                                    miniPlayerTop: Self.showsMiniPlayer(on: selectedTab) && audioManager.currentTrack != nil
-                                        ? miniPlayerTop : nil,
-                                    tabBarInset: 100))
+                    .environment(\.hjBottomChromeInset, bottomChromeReserve)
                     .transition(.opacity.combined(with: .scale))
                     .zIndex(1)
 
