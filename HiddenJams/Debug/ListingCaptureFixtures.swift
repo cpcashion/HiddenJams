@@ -31,6 +31,7 @@ extension View {
 
 #if DEBUG
 import UIKit
+import Combine
 
 enum ListingCapture {
     static var shot: String? {
@@ -109,6 +110,7 @@ enum ListingCapture {
 }
 
 final class ListingEnv: ObservableObject {
+    let objectWillChange = ObservableObjectPublisher()
     let auth = SpotifyAuthManager()
     let apple = AppleMusicService()
     lazy var sources = MusicSourceManager(spotifyAuth: auth, appleMusic: apple)

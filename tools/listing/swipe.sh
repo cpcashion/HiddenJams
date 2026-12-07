@@ -15,14 +15,14 @@ attempt() {
     -only-testing:HiddenJamsUITests/ListingSwipeCaptureUITests/testHoldMidSwipe "$@" > "$log" 2>&1 &
   local pid=$!
   local waited=0
-  while ! grep -q "HJLISTING-SWIPE start" "$log" 2>/dev/null; do
+  while ! grep -qE "HJLISTING-SWIPE start|testHoldMidSwipe\]' started" "$log" 2>/dev/null; do
     sleep 1; waited=$((waited+1))
     if ! kill -0 $pid 2>/dev/null || [ $waited -gt 420 ]; then
       echo "swipe $tag: never started"; tail -40 "$log"; wait $pid 2>/dev/null; return 1
     fi
   done
-  sleep 1.2
-  for i in $(seq -w 1 16); do
+  sleep 1
+  for i in $(seq -w 1 45); do
     xcrun simctl io "$UDID" screenshot --type=png "$OUT/$tag-$i.png" >/dev/null 2>&1 || true
     sleep 0.7
   done

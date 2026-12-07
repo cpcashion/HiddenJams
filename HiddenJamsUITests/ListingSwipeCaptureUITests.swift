@@ -28,10 +28,12 @@ final class ListingSwipeCaptureUITests: XCTestCase {
         let window = app.windows.firstMatch
         let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.42, dy: 0.36))
         let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.35))
-        // Slow drag, then hold for the screenshot loop.
+        // Very slow drag (~260 px at 40 px/s, about 6.5 s) so the card is
+        // in flight for several screenshots even if the simulator ignores
+        // the final hold. Ends ~88 pt right: under the 100 pt save threshold.
         start.press(forDuration: 0.25, thenDragTo: end,
-                    withVelocity: .slow,
-                    thenHoldForDuration: 14)
+                    withVelocity: XCUIGestureVelocity(rawValue: 40),
+                    thenHoldForDuration: 10)
         print("HJLISTING-SWIPE released")
         Thread.sleep(forTimeInterval: 1)
     }
