@@ -210,7 +210,8 @@ struct ListingCaptureRoot: View {
                 }
             }
         default: // player, swipe, expanded, expanded2
-            ListingShell(tab: .player, mini: false) {
+            // build 94 shows the mini player shelf on the Play tab
+            ListingShell(tab: .player, mini: true) {
                 PlaylistPlayerView(recommendations: env.deck, onSave: { _ in })
             }
         }

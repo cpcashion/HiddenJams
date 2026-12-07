@@ -15,7 +15,7 @@ bash tools/listing/statusbar.sh "$UDID"
 xcrun simctl ui "$UDID" appearance dark || true
 xcrun simctl install "$UDID" "$APP" || { echo "install failed"; exit 0; }
 COVERS="$PWD/listing-covers"
-for shot in ${LISTING_SHOTS:-slider player expanded home genres saved expanded2}; do
+for shot in ${LISTING_SHOTS:-player}; do
   xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
   sleep 1
   SIMCTL_CHILD_HJ_LISTING_SHOT=$shot SIMCTL_CHILD_HJ_COVER_DIR="$COVERS" \
