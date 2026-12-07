@@ -39,6 +39,17 @@
                ReferencedContainer = "container:HiddenJams.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "C9BEFF722ED679420033752E"
+               BuildableName = "HiddenJamsUITests.xctest"
+               BlueprintName = "HiddenJamsUITests"
+               ReferencedContainer = "container:HiddenJams.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

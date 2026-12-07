@@ -87,6 +87,7 @@ struct ExpandedPlayerView: View {
                     // Rarity pill — tap for the full rarity sheet
                     RarityPill(rarity: artistRarity)
                         .onTapGesture { showRaritySheet = true }
+                        .listingCaptureHidesRarity()
                         .padding(.top, 8)
                         .padding(.bottom, 12)
                 }

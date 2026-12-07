@@ -366,6 +366,7 @@ struct PlaylistPlayerView: View {
                     // Rarity pill — tap (or swipe up on artwork) for stats
                     RarityPill(rarity: artistRarity)
                         .onTapGesture { showRaritySheet = true }
+                        .listingCaptureHidesRarity()
                         .padding(.top, 4)
                         .padding(.bottom, 16)
                 }

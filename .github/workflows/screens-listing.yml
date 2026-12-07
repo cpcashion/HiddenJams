@@ -1,0 +1,70 @@
+name: Screens listing v1 (tooling, do not merge)
+
+# Tooling branch only. Fail-safe: every capture step is continue-on-error,
+# so the job succeeds whenever it reaches the artifact upload. Never runs
+# on main or on pull requests.
+on:
+  push:
+    branches: ['tooling/screens-listing-v1']
+  workflow_dispatch:
+
+concurrency:
+  group: screens-listing-v1
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  shoot:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+      - name: Select Xcode 27.2
+        continue-on-error: true
+        timeout-minutes: 5
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer && xcodebuild -version
+      - name: Pick Pro Max simulator
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python3 tools/listing/pick_sim.py
+      - name: Fetch catalog covers (not committed)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: bash tools/listing/fetch_covers.sh
+      - name: Build for testing (Debug, simulator)
+        continue-on-error: true
+        timeout-minutes: 45
+        run: |
+          mkdir -p screens-out/logs
+          set -o pipefail
+          xcodebuild build-for-testing -project HiddenJams.xcodeproj -scheme HiddenJams -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO \
+            > screens-out/logs/build.log 2>&1 || { grep -E 'error:' screens-out/logs/build.log | sort -u | head -80; exit 1; }
+          tail -5 screens-out/logs/build.log
+      - name: Shoot static screens
+        continue-on-error: true
+        timeout-minutes: 20
+        run: bash tools/listing/shoot.sh
+      - name: Shoot mid-swipe (UI test hold + simctl)
+        continue-on-error: true
+        timeout-minutes: 25
+        run: bash tools/listing/swipe.sh
+      - name: List outputs
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p screens-out
+          find screens-out -type f | sort
+          for f in screens-out/*.png; do [ -f "$f" ] && sips -g pixelWidth -g pixelHeight "$f" | tail -2 | tr '\n' ' ' && echo " $f"; done || true
+      - name: Upload captures
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-listing-v1
+          path: screens-out
+          if-no-files-found: warn
+          retention-days: 5
