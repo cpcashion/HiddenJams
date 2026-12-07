@@ -137,7 +137,7 @@ final class ListingEnv: ObservableObject {
         audio.duration = 30
         audio.currentTime = 11
         audio.isPlaying = true
-        if shot == "home" {
+        if shot == "home" || shot == "slider" {
             // Slider dragged toward Deep (0 = most obscure).
             UserDefaults.standard.set(0.06, forKey: "popularitySliderLevel")
         }
@@ -196,6 +196,8 @@ struct ListingCaptureRoot: View {
             ListingShell(tab: .home, mini: true) {
                 DashboardView(discoveryEngine: env.engine)
             }
+        case "slider":
+            ListingShell(tab: .home, mini: true) { ListingSliderCanvas() }
         case "genres":
             OnboardingParityFixtures.screen("04-mood")
         case "saved":
@@ -212,6 +214,32 @@ struct ListingCaptureRoot: View {
                 PlaylistPlayerView(recommendations: env.deck, onSave: { _ in })
             }
         }
+    }
+}
+
+/// Home's real PopularitySliderView (and the crowd behind it) laid out as
+/// DashboardView places it, without the analysis-dependent cards around it
+/// (a fresh simulator has no analysed library). Used only as a slider crop.
+private struct ListingSliderCanvas: View {
+    @StateObject private var settings = PopularitySliderSettings()
+    var body: some View {
+        ZStack {
+            Theme.Colors.backgroundGradient.ignoresSafeArea()
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 24) {
+                    Color.clear.frame(height: 220)
+                    PopularitySliderView(popularityLevel: $settings.popularityLevel, settings: settings)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 100)
+            }
+        }
+        .background(
+            ConcertCrowdView(popularityLevel: $settings.popularityLevel)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+        )
     }
 }
 

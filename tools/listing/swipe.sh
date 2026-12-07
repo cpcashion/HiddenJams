@@ -14,22 +14,18 @@ attempt() {
     -destination "id=$UDID" -derivedDataPath dd \
     -only-testing:HiddenJamsUITests/ListingSwipeCaptureUITests/testHoldMidSwipe "$@" > "$log" 2>&1 &
   local pid=$!
-  local waited=0
-  while ! grep -qE "HJLISTING-SWIPE start|testHoldMidSwipe\]' started" "$log" 2>/dev/null; do
-    sleep 1; waited=$((waited+1))
-    if ! kill -0 $pid 2>/dev/null || [ $waited -gt 420 ]; then
-      echo "swipe $tag: never started"; tail -40 "$log"; wait $pid 2>/dev/null; return 1
-    fi
-  done
-  sleep 1
-  for i in $(seq -w 1 45); do
-    xcrun simctl io "$UDID" screenshot --type=png "$OUT/$tag-$i.png" >/dev/null 2>&1 || true
-    sleep 0.7
+  # Screenshot continuously while the test runs (its log is flushed late,
+  # so don't wait for markers); stop when the test ends or after 300 shots.
+  local i=0
+  while kill -0 $pid 2>/dev/null && [ $i -lt 300 ]; do
+    i=$((i+1))
+    xcrun simctl io "$UDID" screenshot --type=png "$OUT/$tag-$(printf %03d $i).png" >/dev/null 2>&1 || true
+    sleep 0.3
   done
   wait $pid 2>/dev/null
   grep -E "HJLISTING|Executed|error:|failed" "$log" | head -20
   return 0
 }
-attempt nosign CODE_SIGNING_ALLOWED=NO || attempt adhoc CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual || true
+attempt nosign CODE_SIGNING_ALLOWED=NO || true
 ls -la "$OUT"
 exit 0
